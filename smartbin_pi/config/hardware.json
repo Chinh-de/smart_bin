@@ -16,6 +16,7 @@
   "servo": {
     "min_pulse_ms": 0.5,
     "max_pulse_ms": 2.5,
+    "pwm_chip": null,
 
     "pan_rest": 90,
     "tilt_rest": 97,

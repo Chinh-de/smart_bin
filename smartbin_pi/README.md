@@ -76,7 +76,13 @@ Chép từ output Kaggle vào `models/`: `model_int8.tflite`, `labels.json` (và
 
 `loadcell_test.py`: gõ `t` khi cân trống (tare), đặt vật đã biết khối lượng rồi `c <gram>` (vd `c 500`), sau đó `w`/`r` để đọc gram, `n` để xem độ nhiễu. Số đọc âm khi đặt vật thì đảo dây A+ ↔ A−. Màu dây load cell mỗi hãng một kiểu; nếu `t`/`c` báo chênh lệch ≈ 0 thì kiểm tra lại E+/E−/A+/A−.
 
-`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo chạy bằng gpiozero `AngularServo`, không cần overlay; nếu đang bật `dtoverlay=pwm-2chan` trong `/boot/firmware/config.txt` thì thêm `#` vào đầu dòng đó rồi `sudo reboot`, không thì GPIO12/13 bị giữ. `min_pulse_ms`/`max_pulse_ms` đổi trên web thì khởi động lại mới có hiệu lực.
+`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo dùng PWM phần cứng (xung đều, không rung) nên cần bật overlay một lần: thêm dòng sau vào `/boot/firmware/config.txt` rồi `sudo reboot` (GPIO12 = kênh 0, GPIO13 = kênh 1):
+
+```
+dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
+```
+
+Kiểm tra: `ls /sys/class/pwm/` phải thấy `pwmchip0` (nhiều chip thì đặt `pwm_chip` trong `hardware.json`). Nếu báo không ghi được `/sys/class/pwm`, chạy `sudo usermod -aG gpio $USER` rồi đăng nhập lại (hoặc chạy bằng `sudo`). Khi đứng yên code ngắt xung bằng `duty_cycle = 0` (kênh vẫn bật), không tắt kênh, để servo không giật lúc dừng. Bật overlay thì `tools/servo_basic.py` và `tools/servo_lab/` (dùng gpiozero) không mở được GPIO12/13.
 
 Servo quay thủ công, không easing: đi từng bước 1° (`STEP_DEG` trong `smartbin/servo.py`), nghỉ đều giữa các bước
 để cả lần quay mất đúng `pan_ms`/`tilt_ms` (tốc độ đều).
