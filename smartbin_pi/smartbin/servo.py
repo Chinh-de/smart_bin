@@ -7,9 +7,8 @@ Logic điều khiển giống hệt tools/servo_test.py (bản đã test chạy 
   xoay + lật vào 1 thùng và về nghỉ bằng đường quay mượt như lúc chạy thật, rồi ngắt xung;
 - thả rác: xoay ngang -> chờ settle_s -> lật dọc -> chờ hold_s -> về nghỉ;
 - về nghỉ: dọc về ngang trước, rồi mới xoay ngang về giữa, ngắt xung (không cho Ctrl+C cắt ngang);
-- quay mượt từng servo một theo cơ chế ServoEaser (todbot, xem tools/servo_lab/easer.py): mỗi lần quay
-  tới góc trong ĐÚNG pan_ms / tilt_ms (không theo tốc độ), góc = easing(t, đầu, quãng, thời gian) kiểu
-  Robert Penner, cập nhật mỗi 1/update_hz giây; đứng yên thì ngắt xung."""
+- quay từng servo một, thủ công: mỗi bước STEP_DEG độ, nghỉ đều giữa các bước sao cho cả lần quay mất
+  pan_ms / tilt_ms (tốc độ đều, không easing); đứng yên thì ngắt xung."""
 import math
 import signal
 import threading
@@ -18,98 +17,15 @@ from contextlib import contextmanager
 
 MIN_ANGLE, MAX_ANGLE = 0, 180
 STARTUP_WAIT_S = 1.2       # chưa biết servo đang ở đâu: chờ đủ thời gian quay tối đa rồi mới ngắt xung
-ARRIVE_S = 0.3             # giữ xung thêm sau khi đường easing kết thúc: servo trễ hơn lệnh, chờ tới nơi rồi mới ngắt
+ARRIVE_S = 0.3             # giữ xung thêm sau bước cuối: servo trễ hơn lệnh, chờ tới nơi rồi mới ngắt
 RESEAT_HOLD_S = 0.5        # về nghỉ lại: giữ xung ở góc nghỉ cho servo kéo về chỗ (đang ngắt xung nên có thể đã lệch)
-RESEAT_DEG = 20            # về nghỉ lại: lùi ra bấy nhiêu độ rồi quay mượt về, giống đường về của chu trình thả rác
+RESEAT_DEG = 20            # về nghỉ lại: lùi ra bấy nhiêu độ rồi quay về, giống đường về của chu trình thả rác
 APPROACH_KEYS = ("pan_approach", "tilt_approach")
+STEP_DEG = 1               # mỗi bước quay bấy nhiêu độ
 
 SERVO_KEYS = ("min_pulse_ms", "max_pulse_ms", "pan_rest", "tilt_rest", "tilt_delta", "tilt_sign",
-              "pan_ms", "tilt_ms", "update_hz", "settle_s", "hold_s")
+              "pan_ms", "tilt_ms", "settle_s", "hold_s")
 MOVE_MS_RANGE = (50, 10000)
-
-
-# ---- easing kiểu Robert Penner: f(t, b, c, d), t: thời gian đã qua, b: điểm đầu, c: quãng đổi, d: tổng ----
-def ease_linear(t, b, c, d):
-    return c * t / d + b
-
-
-def ease_in_out_quad(t, b, c, d):
-    t /= d / 2
-    if t < 1:
-        return c / 2 * t * t + b
-    t -= 1
-    return -c / 2 * (t * (t - 2) - 1) + b
-
-
-def ease_in_out_cubic(t, b, c, d):          # mặc định của ServoEaser
-    t /= d / 2
-    if t < 1:
-        return c / 2 * t * t * t + b
-    t -= 2
-    return c / 2 * (t * t * t + 2) + b
-
-
-def ease_in_out_sine(t, b, c, d):
-    return -c / 2 * (math.cos(math.pi * t / d) - 1) + b
-
-
-EASINGS = {"linear": ease_linear, "quad": ease_in_out_quad, "cubic": ease_in_out_cubic, "sine": ease_in_out_sine}
-
-
-class ServoEaser:
-    """Bản Python của ServoEaser (giống tools/servo_lab/easer.py): không chặn, gọi update() đều đặn.
-
-    write(angle): hàm đặt góc thật cho servo. ease_to(góc, ms) hoặc play([(góc, ms), ...]) (move list)."""
-
-    def __init__(self, write, start, easing=ease_in_out_cubic):
-        self.write = write
-        self.easing = easing
-        self.curr = start
-        self.moves, self.idx = [], 0
-        self.start_pos, self.change, self.dur, self.t0 = start, 0.0, 0.0, 0.0
-        self.running = False
-
-    def ease_to(self, pos, dur_ms):
-        self.play([(pos, dur_ms)])
-
-    def play(self, moves):
-        self.moves, self.idx = list(moves), 0
-        if self.moves:
-            self._next()
-
-    def _next(self):
-        pos, dur_ms = self.moves[self.idx]
-        self.start_pos = self.curr
-        self.change = pos - self.curr
-        self.dur = max(dur_ms / 1000, 1e-3)
-        self.t0 = time.monotonic()
-        self.running = True
-
-    def update(self):
-        if not self.running:
-            return
-        t = time.monotonic() - self.t0
-        if t >= self.dur:
-            self.curr = self.start_pos + self.change
-            self.write(self.curr)
-            self.idx += 1
-            if self.idx < len(self.moves):
-                self._next()
-            else:
-                self.running = False        # "servo arrived"
-            return
-        self.curr = self.easing(t, self.start_pos, self.change, self.dur)
-        self.write(min(MAX_ANGLE, max(MIN_ANGLE, self.curr)))
-
-
-def run_easers(easers, frame_s):
-    """Gọi update() mỗi frame_s giây tới khi mọi servo đến nơi. Lịch theo đồng hồ, sleep trễ không cộng dồn."""
-    next_t = time.monotonic()
-    while any(e.running for e in easers):
-        for e in easers:
-            e.update()
-        next_t += frame_s
-        time.sleep(max(0.0, next_t - time.monotonic()))
 
 
 class FakeServo:
@@ -156,13 +72,9 @@ def validate(servo, bins):
         raise SystemExit(f"cấu hình servo thiếu khoá {e} (hardware.json -> servo, bins.json -> bins[].pan/tilt_dir)")
     if not all(isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) for x in nums):
         raise SystemExit("hardware.json -> servo: các giá trị phải là số hữu hạn")
-    if servo.get("easing", "cubic") not in EASINGS:
-        raise SystemExit(f"easing phải là một trong: {', '.join(EASINGS)}")
     lo, hi = MOVE_MS_RANGE
     if not (lo <= servo["pan_ms"] <= hi and lo <= servo["tilt_ms"] <= hi):
         raise SystemExit(f"pan_ms, tilt_ms phải trong {lo}..{hi}")
-    if not 10 <= servo["update_hz"] <= 200:
-        raise SystemExit("update_hz phải trong 10..200")
     if servo["settle_s"] < 0 or servo["hold_s"] < 0:
         raise SystemExit("settle_s, hold_s phải >= 0")
     if any(servo.get(k, 0) not in (-1, 0, 1) for k in APPROACH_KEYS):
@@ -189,7 +101,7 @@ def tilt_angle(servo, direction):
 
 
 class PanTilt:
-    """Hai servo gpiozero AngularServo, mỗi servo quay mượt (ServoEaser) để không giật, không quá nhanh.
+    """Hai servo gpiozero AngularServo, mỗi servo quay từng bước nhỏ để không giật, không quá nhanh.
 
     servo: mục "servo" của hardware.json (dict dùng chung, đổi giá trị lúc chạy được: web /config sửa thẳng
     vào dict này, lần quay sau dùng giá trị mới)."""
@@ -213,14 +125,16 @@ class PanTilt:
         self._set(name, angle)
 
     def move(self, name, target, dur_ms=None):
-        """Quay mượt tới góc target trong dur_ms (mặc định pan_ms / tilt_ms của cấu hình), theo easing
-        (cấu hình "easing": linear / quad / cubic / sine, mặc định cubic như ServoEaser)."""
+        """Quay tới góc target trong dur_ms (mặc định pan_ms / tilt_ms của cấu hình): đi từng bước STEP_DEG độ,
+        mỗi bước nghỉ dur_ms / số bước."""
         target = max(MIN_ANGLE, min(MAX_ANGLE, target))
-        if abs(target - self.pos[name]) >= 1e-6:
-            e = ServoEaser(lambda a: self._set(name, a), self.pos[name],
-                           EASINGS.get(self.cfg.get("easing", "cubic"), ease_in_out_cubic))
-            e.ease_to(target, self.cfg[f"{name}_ms"] if dur_ms is None else dur_ms)
-            run_easers([e], 1.0 / self.cfg["update_hz"])
+        start = self.pos[name]
+        steps = math.ceil(abs(target - start) / STEP_DEG)
+        if steps:
+            delay = (self.cfg[f"{name}_ms"] if dur_ms is None else dur_ms) / 1000 / steps
+            for i in range(1, steps + 1):
+                self._set(name, start + (target - start) * i / steps)
+                time.sleep(delay)
         self._set(name, target)
         if self.on_moved:
             self.on_moved(name, target)
@@ -265,7 +179,7 @@ class PanTilt:
 
         reseat=True: self.pos chỉ là góc của lệnh gần nhất; servo đã ngắt xung thì khay có thể bị lệch mà code
         không biết, move() tới đúng góc đang nhớ sẽ không quay gì. Khi đó giữ xung ở góc nghỉ, lùi ra RESEAT_DEG
-        (về phía đúng chiều đi tới) rồi quay mượt về, giống đường về của chu trình thả rác."""
+        (về phía đúng chiều đi tới) rồi quay về, giống đường về của chu trình thả rác."""
         rest = self.cfg[f"{name}_rest"]
         d = self.cfg.get(f"{name}_approach", 0)
         if reseat and abs(self.pos[name] - rest) < 1e-6:

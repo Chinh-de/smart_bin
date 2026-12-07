@@ -193,4 +193,3 @@ finally:
     for s in servos:
         s.detach()
         s.close()
-    pwm.close()

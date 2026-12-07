@@ -1,9 +1,9 @@
 """Kiểm tra riêng 2 servo: ngang (pan, chọn bên) + dọc (tilt, nghiêng đổ rác vào thùng).
-Dùng đúng code điều khiển của main.py (smartbin/servo.py, quay mượt kiểu ServoEaser).
+Dùng đúng code điều khiển của main.py (smartbin/servo.py, quay từng độ một).
 
     python tools/servo_test.py                          # trên Pi
     python tools/servo_test.py --mock                   # chạy thử logic trên máy không có Pi
-    python tools/servo_test.py --pan-ms 800 --tilt-ms 600 --easing sine
+    python tools/servo_test.py --pan-ms 800 --tilt-ms 600
 
 Lệnh:
     1..4        đưa rác vào thùng đó rồi về vị trí nghỉ
@@ -12,7 +12,6 @@ Lệnh:
     v <góc>     xoay servo dọc tới góc (0..180)            vd: v 128
     d <độ>      đổi biên độ nghiêng dọc (tilt_delta)       vd: d 40
     t <ms> <ms> đổi thời gian quay ngang / dọc             vd: t 600 500
-    e <kiểu>    đổi easing: linear quad cubic sine         vd: e sine
     s           in cấu hình hiện tại
     q           về vị trí nghỉ rồi thoát
 
@@ -26,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from smartbin import load_config  # noqa: E402
-from smartbin.servo import EASINGS, MAX_ANGLE, MIN_ANGLE, STARTUP_WAIT_S, PanTilt, tilt_angle, validate  # noqa: E402
+from smartbin.servo import MAX_ANGLE, MIN_ANGLE, STARTUP_WAIT_S, PanTilt, tilt_angle, validate  # noqa: E402
 
 
 def parse_angle(arg):
@@ -59,13 +58,12 @@ def main():
     ap.add_argument("--mock", action="store_true", help="không dùng PWM thật")
     ap.add_argument("--pan-ms", type=float, help="ghi đè pan_ms (thời gian xoay ngang)")
     ap.add_argument("--tilt-ms", type=float, help="ghi đè tilt_ms (thời gian lật dọc)")
-    ap.add_argument("--easing", choices=list(EASINGS), help="ghi đè easing")
     args = ap.parse_args()
 
     conf = load_config()
     hw = conf["hw"]
     cfg, bins = hw["servo"], conf["bins"]["bins"]
-    for k, v in (("pan_ms", args.pan_ms), ("tilt_ms", args.tilt_ms), ("easing", args.easing)):
+    for k, v in (("pan_ms", args.pan_ms), ("tilt_ms", args.tilt_ms)):
         if v is not None:
             cfg[k] = v
     validate(cfg, bins)
@@ -73,7 +71,7 @@ def main():
 
     pt = PanTilt(hw["pins"], cfg, mock=args.mock)
     print(__doc__)
-    print(f"easing {cfg['easing']}, ngang {cfg['pan_ms']:g} ms, dọc {cfg['tilt_ms']:g} ms. Lần chạy đầu servo sẽ "
+    print(f"ngang {cfg['pan_ms']:g} ms, dọc {cfg['tilt_ms']:g} ms. Lần chạy đầu servo sẽ "
           f"nhảy thẳng về vị trí nghỉ (ngang {cfg['pan_rest']}°, dọc {cfg['tilt_rest']}°) - giữ tay/đồ ra khỏi máng.")
     try:
         pt.snap("tilt", cfg["tilt_rest"])
@@ -120,15 +118,9 @@ def main():
                         print(f"ngang {cfg['pan_ms']:g} ms, dọc {cfg['tilt_ms']:g} ms")
                 except ValueError:
                     print("dùng: t 600 500")
-            elif k == "e" and arg is not None:
-                if arg in EASINGS:
-                    cfg["easing"] = arg
-                    print(f"easing = {arg}")
-                else:
-                    print("chọn: " + " ".join(EASINGS))
             elif k == "s":
-                print(f"easing={cfg['easing']} pan_ms={cfg['pan_ms']:g} tilt_ms={cfg['tilt_ms']:g} "
-                      f"update_hz={cfg['update_hz']} tilt_delta={cfg['tilt_delta']:g} tilt_sign={cfg['tilt_sign']}")
+                print(f"pan_ms={cfg['pan_ms']:g} tilt_ms={cfg['tilt_ms']:g} "
+                      f"tilt_delta={cfg['tilt_delta']:g} tilt_sign={cfg['tilt_sign']}")
                 for b in bins:
                     print(f"  thùng {b['id']}: ngang {b['pan']}°, dọc {tilt_angle(cfg, b['tilt_dir']):g}°")
             else:

@@ -68,7 +68,7 @@ Chép từ output Kaggle vào `models/`: `model_int8.tflite`, `labels.json` (và
 .venv/bin/python tools/calibrate.py
 
 # cơ cấu 2 servo (ngang chọn bên 45°/135° + dọc nghiêng đổ) cho 4 thùng: nhập 1..4 để thử
-.venv/bin/python tools/servo_test.py          # --pan-ms 800 --tilt-ms 600 --easing sine để thử chuyển động khác, --mock để thử không cần Pi
+.venv/bin/python tools/servo_test.py          # --pan-ms 800 --tilt-ms 600 để thử tốc độ khác, --mock để thử không cần Pi
 
 # load cell + HX711: đọc thô, tare, hiệu chuẩn bằng vật biết khối lượng (lưu config/loadcell.json)
 .venv/bin/python tools/loadcell_test.py       # --mock để thử không cần Pi
@@ -76,17 +76,17 @@ Chép từ output Kaggle vào `models/`: `model_int8.tflite`, `labels.json` (và
 
 `loadcell_test.py`: gõ `t` khi cân trống (tare), đặt vật đã biết khối lượng rồi `c <gram>` (vd `c 500`), sau đó `w`/`r` để đọc gram, `n` để xem độ nhiễu. Số đọc âm khi đặt vật thì đảo dây A+ ↔ A−. Màu dây load cell mỗi hãng một kiểu; nếu `t`/`c` báo chênh lệch ≈ 0 thì kiểm tra lại E+/E−/A+/A−.
 
-`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `easing` (`linear`/`quad`/`cubic`/`sine`), `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `update_hz`, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo chạy bằng gpiozero `AngularServo`, không cần overlay; nếu đang bật `dtoverlay=pwm-2chan` trong `/boot/firmware/config.txt` thì thêm `#` vào đầu dòng đó rồi `sudo reboot`, không thì GPIO12/13 bị giữ. `min_pulse_ms`/`max_pulse_ms` đổi trên web thì khởi động lại mới có hiệu lực.
+`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo chạy bằng gpiozero `AngularServo`, không cần overlay; nếu đang bật `dtoverlay=pwm-2chan` trong `/boot/firmware/config.txt` thì thêm `#` vào đầu dòng đó rồi `sudo reboot`, không thì GPIO12/13 bị giữ. `min_pulse_ms`/`max_pulse_ms` đổi trên web thì khởi động lại mới có hiệu lực.
 
-Chuyển động servo theo cơ chế ServoEaser (thử nghiệm ở `tools/servo_lab/easer.py`): mỗi lần quay tới góc trong đúng
-`pan_ms`/`tilt_ms` (không theo tốc độ), góc theo hàm easing kiểu Robert Penner, mặc định `cubic` (easeInOutCubic).
+Servo quay thủ công, không easing: đi từng bước 1° (`STEP_DEG` trong `smartbin/servo.py`), nghỉ đều giữa các bước
+để cả lần quay mất đúng `pan_ms`/`tilt_ms` (tốc độ đều).
 
 Khay về nghỉ lệch một tí về một bên (thả thùng bên này về đúng, bên kia về thiếu) là do vùng chết + độ rơ bánh răng
 của servo: chỗ dừng phụ thuộc chiều đi tới. Đặt `pan_approach` / `tilt_approach` để servo luôn về nghỉ từ phía về đúng:
 `-1` = từ phía góc lớn (vd thả thùng 135° rồi về thì đúng), `1` = từ phía góc nhỏ (thùng 45° về đúng), `0` = tắt.
 Đang ở phía kia thì servo quay vượt góc nghỉ `approach_deg` độ (mặc định 8) rồi mới quay về. Chỉnh được ở trang **Cấu hình**.
 
-Kiểm tra: `ls /sys/class/pwm/` phải thấy `pwmchip0`. Nếu báo không ghi được `/sys/class/pwm`, chạy `sudo usermod -aG gpio $USER` rồi đăng nhập lại (hoặc chạy bằng `sudo`). Không chạy `servo_test.py` cùng lúc với `main.py`.
+Không chạy `servo_test.py` cùng lúc với `main.py`.
 
 Với `calibrate.py`:
 1. `d` khi khay trống, rồi `d` khi đặt một vật nhỏ. Đặt `trigger_cm` nằm giữa hai giá trị, `clear_cm` lớn hơn `trigger_cm` 2–3 cm.
@@ -107,7 +107,7 @@ Mở web từ điện thoại/laptop cùng WiFi: `http://<ip-của-pi>:5000` (xe
 - **Lịch sử**: lọc theo thùng / kết quả / lớp / ngày, bấm vào xem ảnh lớn và xác suất.
 - **Thống kê**: theo thùng, lớp, giờ, ngày; số lần không chắc chắn, lỗi kẹt rác.
 
-- **Cấu hình**: chỉnh thông số servo (easing, thời gian, góc nghỉ, biên độ lật, xung), góc từng thùng, ngưỡng siêu âm,
+- **Cấu hình**: chỉnh thông số servo (thời gian, góc nghỉ, biên độ lật, xung), góc từng thùng, ngưỡng siêu âm,
   ngưỡng phân loại; bấm **Lưu & áp dụng** là Pi áp dụng ngay (không cần khởi động lại) và lưu vào `config/local.json`.
   File này không commit (có trong `.gitignore`), lúc khởi động được đè lên `hardware.json` / `bins.json`, nên `git pull`
   trên Pi không bị xung đột; xoá nó để về cấu hình gốc, muốn đưa giá trị đã chỉnh vào git thì chép sang file gốc. Giá trị sai (vd góc lật ra ngoài 0..180) bị từ chối, không đổi gì. Nút **Thả thùng N** / **Về nghỉ** để
