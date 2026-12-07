@@ -76,11 +76,7 @@ Chép từ output Kaggle vào `models/`: `model_int8.tflite`, `labels.json` (và
 
 `loadcell_test.py`: gõ `t` khi cân trống (tare), đặt vật đã biết khối lượng rồi `c <gram>` (vd `c 500`), sau đó `w`/`r` để đọc gram, `n` để xem độ nhiễu. Số đọc âm khi đặt vật thì đảo dây A+ ↔ A−. Màu dây load cell mỗi hãng một kiểu; nếu `t`/`c` báo chênh lệch ≈ 0 thì kiểm tra lại E+/E−/A+/A−.
 
-`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `easing` (`linear`/`quad`/`cubic`/`sine`), `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `update_hz`, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo dùng PWM phần cứng (xung ổn định, không rung) nên cần bật overlay một lần: thêm dòng sau vào `/boot/firmware/config.txt` rồi `sudo reboot` (GPIO12 = kênh 0, GPIO13 = kênh 1):
-
-```
-dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
-```
+`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `easing` (`linear`/`quad`/`cubic`/`sine`), `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `update_hz`, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo chạy bằng gpiozero `AngularServo`, không cần overlay; nếu đang bật `dtoverlay=pwm-2chan` trong `/boot/firmware/config.txt` thì thêm `#` vào đầu dòng đó rồi `sudo reboot`, không thì GPIO12/13 bị giữ. `min_pulse_ms`/`max_pulse_ms` đổi trên web thì khởi động lại mới có hiệu lực.
 
 Chuyển động servo theo cơ chế ServoEaser (thử nghiệm ở `tools/servo_lab/easer.py`): mỗi lần quay tới góc trong đúng
 `pan_ms`/`tilt_ms` (không theo tốc độ), góc theo hàm easing kiểu Robert Penner, mặc định `cubic` (easeInOutCubic).
