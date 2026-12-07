@@ -76,10 +76,10 @@ Chép từ output Kaggle vào `models/`: `model_int8.tflite`, `labels.json` (và
 
 `loadcell_test.py`: gõ `t` khi cân trống (tare), đặt vật đã biết khối lượng rồi `c <gram>` (vd `c 500`), sau đó `w`/`r` để đọc gram, `n` để xem độ nhiễu. Số đọc âm khi đặt vật thì đảo dây A+ ↔ A−. Màu dây load cell mỗi hãng một kiểu; nếu `t`/`c` báo chênh lệch ≈ 0 thì kiểm tra lại E+/E−/A+/A−.
 
-`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo chạy bằng gpiozero `AngularServo`, không cần overlay; nếu đang bật `dtoverlay=pwm-2chan` trong `/boot/firmware/config.txt` thì thêm `#` vào đầu dòng đó rồi `sudo reboot`, không thì GPIO12/13 bị giữ. `min_pulse_ms`/`max_pulse_ms` đổi trên web thì khởi động lại mới có hiệu lực.
+`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `pan_ms`/`tilt_ms` thời gian chờ servo ngang/dọc quay tới nơi, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo chạy bằng gpiozero `AngularServo`, không cần overlay; nếu đang bật `dtoverlay=pwm-2chan` trong `/boot/firmware/config.txt` thì thêm `#` vào đầu dòng đó rồi `sudo reboot`, không thì GPIO12/13 bị giữ. `min_pulse_ms`/`max_pulse_ms` đổi trên web thì khởi động lại mới có hiệu lực.
 
-Servo quay thủ công, không easing: đi từng bước 1° (`STEP_DEG` trong `smartbin/servo.py`), nghỉ đều giữa các bước
-để cả lần quay mất đúng `pan_ms`/`tilt_ms` (tốc độ đều).
+Servo không chia bước, không easing: đặt thẳng góc đích một lần (servo tự quay bằng tốc độ tối đa của nó), rồi chờ
+`pan_ms`/`tilt_ms` cho servo tới nơi trước khi làm bước tiếp theo. Servo về chưa tới mà đã lật/ngắt xung thì tăng các số này.
 
 Khay về nghỉ lệch một tí về một bên (thả thùng bên này về đúng, bên kia về thiếu) là do vùng chết + độ rơ bánh răng
 của servo: chỗ dừng phụ thuộc chiều đi tới. Đặt `pan_approach` / `tilt_approach` để servo luôn về nghỉ từ phía về đúng:

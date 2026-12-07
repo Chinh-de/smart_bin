@@ -33,8 +33,8 @@ def _sel(*options):
 # key: "<nhóm>.<khoá>" (cũng là khoá trong config/local.json, xem smartbin.apply_local);
 # servo.* -> hardware.json["servo"], hw.* -> hardware.json, cls.* -> bins.json, bin.<id>.* -> bins.json["bins"][id]
 BASE_FIELDS = [
-    ("Servo: chuyển động", "servo.pan_ms", "Thời gian xoay ngang (ms)", _num(*MOVE_MS_RANGE, 10, True)),
-    ("Servo: chuyển động", "servo.tilt_ms", "Thời gian lật dọc (ms)", _num(*MOVE_MS_RANGE, 10, True)),
+    ("Servo: chuyển động", "servo.pan_ms", "Chờ servo ngang tới nơi (ms)", _num(*MOVE_MS_RANGE, 10, True)),
+    ("Servo: chuyển động", "servo.tilt_ms", "Chờ servo dọc tới nơi (ms)", _num(*MOVE_MS_RANGE, 10, True)),
     ("Servo: chuyển động", "servo.settle_s", "Chờ sau khi xoay ngang (s)", _num(0, 5, 0.05)),
     ("Servo: chuyển động", "servo.hold_s", "Giữ khay nghiêng (s)", _num(0, 5, 0.05)),
     ("Servo: góc", "servo.pan_rest", "Ngang: góc nghỉ (°)", _num(0, 180, 0.5)),

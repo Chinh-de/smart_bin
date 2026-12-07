@@ -7,8 +7,8 @@ Logic điều khiển giống hệt tools/servo_test.py (bản đã test chạy 
   xoay + lật vào 1 thùng và về nghỉ bằng đường quay mượt như lúc chạy thật, rồi ngắt xung;
 - thả rác: xoay ngang -> chờ settle_s -> lật dọc -> chờ hold_s -> về nghỉ;
 - về nghỉ: dọc về ngang trước, rồi mới xoay ngang về giữa, ngắt xung (không cho Ctrl+C cắt ngang);
-- quay từng servo một, thủ công: mỗi bước STEP_DEG độ, nghỉ đều giữa các bước sao cho cả lần quay mất
-  pan_ms / tilt_ms (tốc độ đều, không easing); đứng yên thì ngắt xung."""
+- quay từng servo một: đặt thẳng góc đích một lần (servo tự quay bằng tốc độ của nó), rồi chờ pan_ms / tilt_ms
+  cho servo tới nơi; đứng yên thì ngắt xung."""
 import math
 import signal
 import threading
@@ -21,7 +21,6 @@ ARRIVE_S = 0.3             # giữ xung thêm sau bước cuối: servo trễ h�
 RESEAT_HOLD_S = 0.5        # về nghỉ lại: giữ xung ở góc nghỉ cho servo kéo về chỗ (đang ngắt xung nên có thể đã lệch)
 RESEAT_DEG = 20            # về nghỉ lại: lùi ra bấy nhiêu độ rồi quay về, giống đường về của chu trình thả rác
 APPROACH_KEYS = ("pan_approach", "tilt_approach")
-STEP_DEG = 1               # mỗi bước quay bấy nhiêu độ
 
 SERVO_KEYS = ("min_pulse_ms", "max_pulse_ms", "pan_rest", "tilt_rest", "tilt_delta", "tilt_sign",
               "pan_ms", "tilt_ms", "settle_s", "hold_s")
@@ -101,7 +100,7 @@ def tilt_angle(servo, direction):
 
 
 class PanTilt:
-    """Hai servo gpiozero AngularServo, mỗi servo quay từng bước nhỏ để không giật, không quá nhanh.
+    """Hai servo gpiozero AngularServo, đặt thẳng góc đích rồi chờ servo tới nơi.
 
     servo: mục "servo" của hardware.json (dict dùng chung, đổi giá trị lúc chạy được: web /config sửa thẳng
     vào dict này, lần quay sau dùng giá trị mới)."""
@@ -125,17 +124,13 @@ class PanTilt:
         self._set(name, angle)
 
     def move(self, name, target, dur_ms=None):
-        """Quay tới góc target trong dur_ms (mặc định pan_ms / tilt_ms của cấu hình): đi từng bước STEP_DEG độ,
-        mỗi bước nghỉ dur_ms / số bước."""
+        """Đặt thẳng góc target (không chia bước), rồi chờ dur_ms (mặc định pan_ms / tilt_ms của cấu hình) cho
+        servo quay tới nơi. Đang ở đúng góc thì không chờ."""
         target = max(MIN_ANGLE, min(MAX_ANGLE, target))
-        start = self.pos[name]
-        steps = math.ceil(abs(target - start) / STEP_DEG)
-        if steps:
-            delay = (self.cfg[f"{name}_ms"] if dur_ms is None else dur_ms) / 1000 / steps
-            for i in range(1, steps + 1):
-                self._set(name, start + (target - start) * i / steps)
-                time.sleep(delay)
+        moved = abs(target - self.pos[name]) >= 1e-6
         self._set(name, target)
+        if moved:
+            time.sleep((self.cfg[f"{name}_ms"] if dur_ms is None else dur_ms) / 1000)
         if self.on_moved:
             self.on_moved(name, target)
 

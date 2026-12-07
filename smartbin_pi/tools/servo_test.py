@@ -1,5 +1,5 @@
 """Kiểm tra riêng 2 servo: ngang (pan, chọn bên) + dọc (tilt, nghiêng đổ rác vào thùng).
-Dùng đúng code điều khiển của main.py (smartbin/servo.py, quay từng độ một).
+Dùng đúng code điều khiển của main.py (smartbin/servo.py, đặt thẳng góc rồi chờ tới nơi).
 
     python tools/servo_test.py                          # trên Pi
     python tools/servo_test.py --mock                   # chạy thử logic trên máy không có Pi
@@ -56,8 +56,8 @@ def try_set(cfg, bins, **changes):
 def main():
     ap = argparse.ArgumentParser(description="Test servo ngang + dọc")
     ap.add_argument("--mock", action="store_true", help="không dùng PWM thật")
-    ap.add_argument("--pan-ms", type=float, help="ghi đè pan_ms (thời gian xoay ngang)")
-    ap.add_argument("--tilt-ms", type=float, help="ghi đè tilt_ms (thời gian lật dọc)")
+    ap.add_argument("--pan-ms", type=float, help="ghi đè pan_ms (chờ servo ngang tới nơi)")
+    ap.add_argument("--tilt-ms", type=float, help="ghi đè tilt_ms (chờ servo dọc tới nơi)")
     args = ap.parse_args()
 
     conf = load_config()
