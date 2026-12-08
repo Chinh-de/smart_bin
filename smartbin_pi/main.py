@@ -132,17 +132,31 @@ def main():
     log = logging.getLogger("main")
 
     model, labels = ROOT / app["model"], ROOT / app["labels"]
+    remote_infer = app.get("inference", "local") == "server" and not args.mock
+    clf = None
     if model.exists():
-        from smartbin.classifier import Classifier
-        clf = Classifier(model, labels, app["num_threads"])
-        log.info("Model: %s", model.name)
-    elif args.mock:
+        try:
+            from smartbin.classifier import Classifier
+            clf = Classifier(model, labels, app["num_threads"])
+            log.info("Model: %s", model.name)
+        except Exception as e:
+            if not remote_infer:
+                raise
+            log.warning("Không nạp được model trên Pi (%s): chỉ dùng server để nhận diện", e)
+    if remote_infer:
+        if not labels.exists():
+            sys.exit(f"Thiếu {labels}: Pi vẫn cần labels.json để biết tên lớp")
+        from smartbin.classifier import RemoteClassifier
+        clf = RemoteClassifier(app["server_url"], app["api_key"], load_json(app["labels"])["classes"], fallback=clf)
+        log.info("Nhận diện trên server %s%s", app["server_url"],
+                 " (dự phòng: model trên Pi)" if clf.fallback else " (không có model dự phòng trên Pi)")
+    elif clf is None and args.mock:
         from smartbin.classifier import RandomClassifier
         classes = load_json(app["labels"])["classes"] if labels.exists() else \
             ["battery", "biological", "cardboard", "clothes", "glass", "metal", "paper", "plastic", "shoes", "trash"]
         clf = RandomClassifier(classes)
         log.warning("Chưa có %s -> dùng bộ phân loại NGẪU NHIÊN để thử luồng", model)
-    else:
+    elif clf is None:
         sys.exit(f"Không thấy model {model}. Chép model_int8.tflite + labels.json từ Kaggle vào models/")
 
     if cfg["local"]:

@@ -8,6 +8,7 @@ SMARTBIN_DATA (thư mục chứa smartbin.db + uploads/, mặc định là thư 
 import json
 import os
 import re
+import sys
 import threading
 import time
 import uuid
@@ -255,6 +256,41 @@ def api_stream_frame(device_id):
         s.frame, s.seq, s.ts = data, s.seq + 1, time.time()
         s.cond.notify_all()
         return jsonify(watch=s.viewers)        # Pi dùng số người xem để biết có nên tiếp tục gửi
+
+
+# ---------------- nhận diện (Pi gửi khung hình lên, server chạy model) ----------------
+MODEL_PATH = Path(os.environ.get("SMARTBIN_MODEL") or BASE.parent / "models" / "model_int8.tflite")
+LABELS_PATH = Path(os.environ.get("SMARTBIN_LABELS") or BASE.parent / "models" / "labels.json")
+MAX_CLASSIFY_FRAMES = 16
+_clf = None
+_clf_lock = threading.Lock()        # Interpreter không an toàn khi gọi song song
+
+
+def get_classifier():
+    global _clf
+    if _clf is None:
+        sys.path.insert(0, str(BASE.parent))
+        from smartbin.classifier import Classifier
+        _clf = Classifier(MODEL_PATH, LABELS_PATH, int(os.environ.get("SMARTBIN_THREADS", 4)))
+    return _clf
+
+
+@app.post("/api/classify")
+def api_classify():
+    import cv2
+    import numpy as np
+    require_key()
+    blobs = [f.read() for f in request.files.getlist("frames")][:MAX_CLASSIFY_FRAMES]
+    frames = [cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_COLOR) for b in blobs]
+    if not frames or any(f is None for f in frames):
+        return jsonify(error="cần ít nhất 1 khung JPEG hợp lệ (trường 'frames')"), 400
+    try:
+        with _clf_lock:
+            probs, ms = get_classifier().predict(frames)
+    except Exception as e:
+        app.logger.exception("Lỗi nhận diện")
+        return jsonify(error=f"{type(e).__name__}: {e}"), 500
+    return jsonify(probs=[float(x) for x in probs], ms=round(ms, 1), classes=get_classifier().classes)
 
 
 @app.get("/api/stream/<device_id>/want")

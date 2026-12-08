@@ -1,9 +1,12 @@
 """Nạp mô hình TFLite và phân loại ảnh camera (10 lớp)."""
 import json
+import logging
 import time
 
 import cv2
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 
 def _interpreter_cls():
@@ -74,3 +77,48 @@ class RandomClassifier:
     def predict(self, frames):
         p = self.rng.dirichlet(np.full(len(self.classes), 0.3))
         return p, 0.0
+
+
+class RemoteClassifier:
+    """Gửi khung hình lên server (POST /api/classify) để server chạy model; Pi không cần model.
+    Server lỗi/mất mạng thì dùng `fallback` (Classifier chạy tại chỗ) nếu có, không thì ném lỗi."""
+
+    def __init__(self, server_url, api_key, classes, fallback=None, timeout=15, jpeg_quality=92):
+        import requests
+        self.url = f"{server_url.rstrip('/')}/api/classify"
+        self.classes, self.fallback, self.timeout, self.quality = classes, fallback, timeout, jpeg_quality
+        self.http = requests.Session()
+        self.http.headers["X-API-Key"] = api_key
+        self._down = False
+
+    def _remote(self, frames):
+        files = []
+        for i, f in enumerate(frames):
+            ok, buf = cv2.imencode(".jpg", f, [cv2.IMWRITE_JPEG_QUALITY, self.quality])
+            if not ok:
+                raise RuntimeError("không mã hoá được khung hình")
+            files.append(("frames", (f"f{i}.jpg", buf.tobytes(), "image/jpeg")))
+        t = time.perf_counter()
+        r = self.http.post(self.url, files=files, timeout=self.timeout)
+        r.raise_for_status()
+        data = r.json()
+        probs = np.asarray(data["probs"], dtype=np.float32)
+        if len(probs) != len(self.classes):
+            raise RuntimeError(f"server trả {len(probs)} lớp, labels.json có {len(self.classes)} (hai bên lệch model?)")
+        # ms = tổng thời gian gọi server (gồm mạng), chia theo khung cho giống Classifier
+        return probs, (time.perf_counter() - t) * 1000 / len(frames)
+
+    def predict(self, frames):
+        try:
+            out = self._remote(frames)
+            if self._down:
+                log.info("Server nhận diện hoạt động lại")
+                self._down = False
+            return out
+        except Exception as e:
+            if self.fallback is None:
+                raise RuntimeError(f"Server nhận diện lỗi ({type(e).__name__}: {e}) và Pi không có model dự phòng") from e
+            if not self._down:
+                log.warning("Server nhận diện lỗi (%s: %s) -> dùng model trên Pi", type(e).__name__, e)
+                self._down = True
+            return self.fallback.predict(frames)

@@ -3,6 +3,7 @@
   "server_url": "http://10.220.126.214:5000",
   "api_key": "change-me",
 
+  "inference": "server",
   "model": "models/model_int8.tflite",
   "labels": "models/labels.json",
   "num_threads": 4,

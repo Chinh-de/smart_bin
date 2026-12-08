@@ -140,6 +140,14 @@ Internet tới GitHub. Từng bước hiện trên web (`smartbin/firmware.py`).
 Sửa giao diện: `cd web && npm install && npm run dev` (mở `http://localhost:5173`, gọi API sang Flask :5000; đổi bằng
 biến `SMARTBIN_API`), xong `npm run build` để ghi đè `server/static/` rồi commit.
 
+**Chạy model trên server (laptop) thay vì Pi:** đặt `"inference": "server"` trong `config/app.json` của Pi (mặc định). Pi chụp 5 khung,
+gửi JPEG lên `POST /api/classify`, server chạy model rồi trả xác suất; Pi vẫn tự quyết định thùng và xoay servo. Cần:
+- Laptop: `pip install ai-edge-litert opencv-python-headless numpy flask`, và có `smartbin_pi/models/model_int8.tflite` + `labels.json`
+  (đổi đường dẫn bằng `SMARTBIN_MODEL`, `SMARTBIN_LABELS`; số luồng `SMARTBIN_THREADS`). Model nạp ở lần gọi đầu tiên.
+- Pi: vẫn cần `models/labels.json` (để biết tên lớp). Nếu Pi cũng có `model_int8.tflite` thì tự dùng làm dự phòng khi server lỗi
+  hoặc mất mạng; không có thì lần chụp đó báo lỗi. Muốn Pi tự chạy model thì đặt `"inference": "local"`.
+- `labels.json` trên Pi và server phải cùng bản (khác số lớp thì Pi từ chối kết quả).
+
 Pi đồng bộ với server mỗi giây (`smartbin/remote.py`, `POST /api/sync/<device_id>`), đẩy số cân (`/api/weight`),
 độ đầy (`/api/fill`); tắt bằng `--no-remote` / `--no-upload`. Log của Pi xem ở `logs/app.log` hoặc `journalctl -u smartbin -f`.
 API: `GET /api/overview`, `/api/events`, `/api/events/<id>`, `/api/stats`, `/api/fill/history`, `/api/weights/series`,
