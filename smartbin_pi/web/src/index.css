@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource-variable/playfair-display";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Bảng màu "xanh eco, ấm": nền kem, xanh rêu. Chữ trên nền đều đạt tương phản >= 4.5:1. */
+@theme {
+  --font-sans: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-serif: "Playfair Display Variable", Georgia, serif;
+
+  --color-bg: #f6f3ec;
+  --color-surface: #fffdf8;
+  --color-sunken: #efeadf;
+  --color-ink: #1f2a22;
+  --color-muted: #5b6658;
+  --color-line: #e3ddcf;
+  --color-moss: #3f5b3a;
+  --color-moss-ink: #f6f3ec;
+  --color-moss-soft: #e4eadb;
+  --color-warn: #8a5a12;
+  --color-warn-soft: #f6e9cf;
+  --color-bad: #a8321f;
+  --color-bad-soft: #f6dcd5;
+  --color-chart-1: #3f5b3a;
+  --color-chart-2: #b0894c;
+  --color-chart-3: #7c8f6e;
+  --color-chart-4: #a86b52;
+}
+
+.dark {
+  --color-bg: #141a15;
+  --color-surface: #1c231d;
+  --color-sunken: #232b24;
+  --color-ink: #eef0e8;
+  --color-muted: #a3ac9e;
+  --color-line: #2f3a30;
+  --color-moss: #9dbb8a;
+  --color-moss-ink: #141a15;
+  --color-moss-soft: #27352a;
+  --color-warn: #e5b765;
+  --color-warn-soft: #3a3020;
+  --color-bad: #f0907c;
+  --color-bad-soft: #3d2521;
+  --color-chart-1: #9dbb8a;
+  --color-chart-2: #e5b765;
+  --color-chart-3: #c7d3b8;
+  --color-chart-4: #f0907c;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-moss);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

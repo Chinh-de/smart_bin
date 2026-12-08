@@ -38,6 +38,7 @@ smartbin_pi/
 | HX711 VCC / GND | 3V3 (chân 1) / GND (chân 6) — **dùng 3.3 V, không dùng 5 V** |
 | HX711 DT / SCK | GPIO20 (chân 38) / GPIO21 (chân 40) |
 | Load cell → HX711 | đỏ → E+, đen → E−, trắng → A−, xanh lá → A+ (B+/B− bỏ trống) |
+| HC-SR04 thứ 2 (độ đầy thùng) TRIG / ECHO | GPIO17 / GPIO22 (ECHO **qua cầu chia áp** như trên), VCC 5V. Dán trên trụ, chiếu xéo xuống lòng thùng có cân |
 | Webcam | USB |
 
 **Servo dùng nguồn 5–6 V riêng (≥ 2 A)**, nối GND nguồn servo với GND của Pi. Không lấy nguồn servo từ chân 5 V của Pi.
@@ -93,6 +94,10 @@ của servo: chỗ dừng phụ thuộc chiều đi tới. Đặt `pan_approach`
 Kiểm tra: `ls /sys/class/pwm/` phải thấy `pwmchip0`. Nếu báo không ghi được `/sys/class/pwm`, chạy `sudo usermod -aG gpio $USER` rồi đăng nhập lại (hoặc chạy bằng `sudo`). Không chạy `servo_test.py` cùng lúc với `main.py`.
 
 Với `calibrate.py`:
+Cảm biến độ đầy thùng: `f` in liên tục khoảng cách + % để chỉnh góc gắn (lúc thùng trống phải đo ra đáy thùng ổn định,
+không dội vào thành); `fe` lúc thùng trống, `ff` lúc rác tới vạch đầy, ghi 2 số in ra vào `hardware.json` → `fill`
+(`empty_cm`, `full_cm`) hoặc chỉnh trên web (Cài đặt → Kỹ thuật).
+
 1. `d` khi khay trống, rồi `d` khi đặt một vật nhỏ. Đặt `trigger_cm` nằm giữa hai giá trị, `clear_cm` lớn hơn `trigger_cm` 2–3 cm.
 2. `s` chụp thử `calib.jpg` (có bật đèn) để chỉnh camera: khay nằm trong ô vuông đỏ (vùng model nhìn thấy), nền trắng, ảnh nét.
 
@@ -105,23 +110,42 @@ cd ~/smartbin_pi/server && ../.venv/bin/python app.py
 cd ~/smartbin_pi && .venv/bin/python main.py
 ```
 
-Mở web từ điện thoại/laptop cùng WiFi: `http://<ip-của-pi>:5000` (xem IP: `hostname -I`).
+Mở web từ điện thoại/laptop cùng WiFi: `http://<ip-máy-chạy-server>:5000`. Server chạy trên Pi hoặc trên laptop đều
+được, miễn `server_url` trong `config/app.json` của Pi trỏ đúng máy đó.
 
-- **Tổng quan**: video trực tiếp, số cân (g), số siêu âm (cm, có ghi chú "có vật/khay trống") cập nhật mỗi giây; sidebar bên phải là danh sách nhận diện gần đây (ảnh, thùng, lớp, xác suất, giờ; tự cập nhật 2 s, mục mới nháy sáng).
-- **Lịch sử**: lọc theo thùng / kết quả / lớp / ngày, bấm vào xem ảnh lớn và xác suất.
-- **Thống kê**: theo thùng, lớp, giờ, ngày; số lần không chắc chắn, lỗi kẹt rác.
+Giao diện web (React, mã ở `web/`, bản build sẵn ở `server/static/`, Flask phục vụ luôn, không cần Node khi chạy):
 
-- **Cấu hình**: chỉnh thông số servo (easing, thời gian, góc nghỉ, biên độ lật, xung), góc từng thùng, ngưỡng siêu âm,
-  ngưỡng phân loại; bấm **Lưu & áp dụng** là Pi áp dụng ngay (không cần khởi động lại) và lưu vào `config/local.json`.
-  File này không commit (có trong `.gitignore`), lúc khởi động được đè lên `hardware.json` / `bins.json`, nên `git pull`
-  trên Pi không bị xung đột; xoá nó để về cấu hình gốc, muốn đưa giá trị đã chỉnh vào git thì chép sang file gốc. Giá trị sai (vd góc lật ra ngoài 0..180) bị từ chối, không đổi gì. Nút **Thả thùng N** / **Về nghỉ** để
-  thử servo, chỉ chạy khi Pi đang chờ vật và khay trống.
+- **Tổng quan**: cảnh báo thùng sắp đầy / đầy, video trực tiếp + kết quả vừa nhận diện, số cân (nhãn *Ổn định* /
+  *Đang đo*), lượt hôm nay, 4 thẻ thùng (thùng có cảm biến hiện % đầy, 3 thùng mô phỏng chỉ đếm lượt), danh sách vừa nhận diện.
+- **Thùng** (chỉ thùng có cảm biến): % đầy, dự kiến khi nào đầy, khối lượng; biểu đồ % đầy, khối lượng, số lượt theo
+  giờ/ngày; nút **Đã đổ thùng** (ghi lần đổ: số lượt, kg, % lúc đổ; máy cũng tự nhận khi % tụt mạnh); lịch sử các lần đổ.
+- **Lịch sử**: lọc theo thùng / loại / kết quả / ngày; chi tiết có ảnh, model đoán, nút **Sai loại** (chọn loại đúng
+  -> trang Thống kê tính độ chính xác thật).
+- **Thống kê**: tổng lượt, độ chính xác theo phản hồi, tỷ lệ không chắc / từ chối / lỗi, theo ngày, loại, thùng, giờ cao điểm.
+- **Cài đặt**: *Chung* (sáng/tối, thiết bị, ngưỡng sắp đầy/đầy); *Kỹ thuật* (thử servo, tare/hiệu chuẩn cân, cập nhật
+  firmware, toàn bộ thông số). Mọi thao tác thay đổi máy đều hỏi xác nhận. Không có đăng nhập: ai vào được web đều dùng được.
+- Trang cũ (Jinja) vẫn ở `/classic`, `/events`, `/stats`, `/config`.
 
-Pi đồng bộ số siêu âm + cấu hình với server mỗi giây (`smartbin/remote.py`, `POST /api/sync/<device_id>`); tắt bằng `--no-remote`
-(hoặc `--no-upload`). Log của Pi không đẩy lên web: xem `logs/app.log` hoặc `journalctl -u smartbin -f`. Cấu hình chờ áp dụng chỉ giữ trong RAM của server. Trang Cấu hình chưa có đăng nhập:
-ai vào được server đều chỉnh được thông số và chạy thử servo.
+Thông số chỉnh trên web được Pi áp dụng ngay và lưu vào `config/local.json` (không commit, đè lên `hardware.json` /
+`bins.json` lúc khởi động); xoá file này để về cấu hình gốc.
 
-API cho phần mở rộng: `GET /api/events`, `GET /api/stats`, `GET /api/stream/state` (video/cân/siêu âm hiện tại), `GET/POST /api/config/<device_id>`.
+**Cân ít nhảy** (`smartbin/scale.py`, `StableFilter`, chỉnh ở `hardware.json` → `scale_filter`): cửa sổ 1,5 s lệch
+chuẩn nhỏ -> *ổn định*, số đang hiện chỉ đổi khi lệch > `hold_band_g` (2 g); thùng trống lâu mà lệch khỏi 0 < 5 g thì
+tự chỉnh điểm 0 (chống trôi, không ghi file).
+
+**Cập nhật firmware từ xa** (Cài đặt → Kỹ thuật → Firmware): chọn nhánh trên GitHub → Pi (khi rảnh) `git fetch`, cất
+cấu hình riêng vào `git stash`, `checkout` nhánh, cài lại thư viện nếu `requirements.txt` đổi, chạy
+`main.py --selftest`, trả cấu hình riêng, rồi tự chạy lại `main.py`. Lỗi bước nào thì quay về bản cũ. Pi cần ra được
+Internet tới GitHub. Từng bước hiện trên web (`smartbin/firmware.py`).
+
+Sửa giao diện: `cd web && npm install && npm run dev` (mở `http://localhost:5173`, gọi API sang Flask :5000; đổi bằng
+biến `SMARTBIN_API`), xong `npm run build` để ghi đè `server/static/` rồi commit.
+
+Pi đồng bộ với server mỗi giây (`smartbin/remote.py`, `POST /api/sync/<device_id>`), đẩy số cân (`/api/weight`),
+độ đầy (`/api/fill`); tắt bằng `--no-remote` / `--no-upload`. Log của Pi xem ở `logs/app.log` hoặc `journalctl -u smartbin -f`.
+API: `GET /api/overview`, `/api/events`, `/api/events/<id>`, `/api/stats`, `/api/fill/history`, `/api/weights/series`,
+`/api/bins/<dev>/<bin>/empties`, `/api/firmware/<dev>`; `POST /api/bins/<dev>/<bin>/empty`, `/api/events/<id>/correct`,
+`/api/command/<dev>` (`bin`, `home`, `scale_tare`, `scale_calib`, `update`), `GET/POST /api/config/<dev>`.
 
 ## 5. Tự khởi động khi bật nguồn
 

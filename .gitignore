@@ -28,3 +28,6 @@ smart_pin_demo_model/audio_cache/
 Thumbs.db
 .vscode/
 .idea/
+
+# giao diện React: thư viện cài bằng npm (bản build nằm ở smartbin_pi/server/static/, có commit)
+smartbin_pi/web/node_modules/

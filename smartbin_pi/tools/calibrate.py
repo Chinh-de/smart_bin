@@ -5,6 +5,8 @@
 Lệnh:
     d         đo khoảng cách 10 lần (khay trống / có vật)
     w         in khoảng cách liên tục (realtime), Ctrl+C để dừng
+    f         cảm biến độ đầy thùng: in liên tục khoảng cách + % đầy, Ctrl+C để dừng
+    fe / ff   đo 10 lần lúc thùng TRỐNG / lúc rác tới vạch ĐẦY -> in empty_cm / full_cm để ghi vào hardware.json
     l         bật/tắt đèn buồng chụp
     s         chụp 1 ảnh webcam (bật đèn) -> calib.jpg, vẽ ô vuông giữa là vùng model nhìn thấy
     c         đọc công tắc cửa (nếu pins.door khác null)
@@ -25,6 +27,9 @@ def main():
     ind = Indicators(hw["pins"])
     sensor = UltrasonicSensor(hw["pins"]["trig"], hw["pins"]["echo"])
     door = DoorSwitch(hw["pins"]["door"]) if hw["pins"].get("door") is not None else None
+    fill_sensor = None
+    if hw["pins"].get("fill_trig") is not None:
+        fill_sensor = UltrasonicSensor(hw["pins"]["fill_trig"], hw["pins"]["fill_echo"], 1000)
     light = False
     print(__doc__)
     try:
@@ -71,13 +76,44 @@ def main():
                 cv2.rectangle(img, (x, y), (x + s - 1, y + s - 1), (0, 0, 255), 2)
                 cv2.imwrite(str(ROOT / "calib.jpg"), img)
                 print("đã lưu calib.jpg (khay phải nằm trong ô đỏ)")
+            elif k in ("f", "fe", "ff"):
+                if fill_sensor is None:
+                    print("chưa cấu hình pins.fill_trig / fill_echo trong hardware.json")
+                    continue
+                from smartbin.fill import to_pct
+                fc = hw["fill"]
+                if k == "f":
+                    print(f"in liên tục, Ctrl+C để dừng (empty_cm={fc['empty_cm']}, full_cm={fc['full_cm']})")
+                    try:
+                        while True:
+                            d = fill_sensor.peek_cm()
+                            p = to_pct(d, fc["empty_cm"], fc["full_cm"])
+                            txt = "  mất " if d is None else f"{d:6.1f} cm  {p:5.1f} %"
+                            print(f"\r{txt}  {'#' * int((p or 0) / 2)}{' ' * 50}", end="", flush=True)
+                            time.sleep(0.3)
+                    except KeyboardInterrupt:
+                        print()
+                else:
+                    vals = []
+                    for _ in range(10):
+                        time.sleep(0.3)
+                        d = fill_sensor.peek_cm()
+                        if d is not None:
+                            vals.append(d)
+                    if len(vals) < 5:
+                        print(f"chỉ đo được {len(vals)}/10 lần: chỉnh lại góc cảm biến (đang dội vào thành thùng?)")
+                        continue
+                    med = sorted(vals)[len(vals) // 2]
+                    key = "empty_cm" if k == "fe" else "full_cm"
+                    print(f"trung vị {med:.1f} cm (min {min(vals):.1f}, max {max(vals):.1f}) -> "
+                          f"ghi \"{key}\": {med:.0f} vào hardware.json -> fill (hoặc chỉnh trên web)")
             elif k == "c":
                 print("chưa cấu hình pins.door" if door is None else
                       f"cửa: {'MỞ' if door.is_open() else 'đóng'}")
             else:
                 print("lệnh không hợp lệ")
     finally:
-        for x in (ind, sensor, door):
+        for x in (ind, sensor, door, fill_sensor):
             if x:
                 x.close()
 

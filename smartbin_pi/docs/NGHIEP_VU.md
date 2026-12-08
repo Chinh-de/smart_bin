@@ -95,8 +95,8 @@ trống và lúc rác tới vạch đầy -> `empty_cm`, `full_cm`. Mỗi lần 
 
 **Cân** (mới):
 - R10. Số hiển thị chỉ đổi khi lệch > 2 g so với số đang hiện **và** đã ổn định; nhãn *Đang đo* khi đang dao động.
-- R11. Khối lượng ghi vào sự kiện là **số ổn định trước khi lật**, không phải số tức thời.
-- R12. Khay trống mà cân lệch < 5 g kéo dài -> tự chỉnh điểm 0 từ từ (chống trôi), ghi log.
+- R11. Khối lượng ghi vào sự kiện là **số đã lọc của cân sau khi thả** (tổng rác trong thùng có cân), không phải số tức thời.
+- R12. Thùng có cân trống mà cân lệch < 5 g kéo dài -> tự chỉnh điểm 0 từ từ (chống trôi), ghi log.
 - R13. Khối lượng âm hoặc > tải tối đa load cell -> coi là lỗi đo, sự kiện ghi `weight_g = NULL`.
 
 **Vận hành / quyền:**
@@ -114,13 +114,14 @@ Thêm:
 |---|---|---|
 | `fill_samples` | device_id, bin_id, ts, distance_cm, fill_pct | Biểu đồ % đầy (gộp 1 mẫu/phút, giữ 30 ngày) |
 | `bin_empties` | device_id, bin_id, ts, weight_g, items, fill_pct_before, by (người/tự động) | Lượt đổ thùng, kg mỗi lượt đổ |
-| `calibrations` | device_id, kind (scale/tray/fill), ts, values JSON | Biết số liệu đổi do hiệu chuẩn |
+| `weight_samples` | device_id, ts, grams | Biểu đồ khối lượng thùng có cân (mẫu ổn định, 1 mẫu/phút) |
+| `calibrations` (chưa làm) | device_id, kind (scale/tray/fill), ts, values JSON | Biết số liệu đổi do hiệu chuẩn |
 | `events` (thêm cột) | corrected_class, corrected_at | Nút "Sai loại", tỷ lệ đúng thực tế |
 | `firmware_log` | device_id, ts, from_ref, to_ref, status, log | Lịch sử cập nhật, quay lại |
 
-Khối lượng mỗi thùng **không đo trực tiếp** (cân nằm ở khay, không ở thùng) mà **cộng dồn từ sự kiện**
-`result = BIN` -> sai số = tổng sai số các lần cân + rác bị từ chối không tính. Ghi rõ điều này trên web
-("ước tính từ các lượt bỏ rác").
+Cân (load cell) nằm **dưới thùng được giám sát** (cùng thùng với cảm biến độ đầy, `fill.bin_id`), nên khối lượng
+thùng đó là **số đo thật**: số cân hiện tại = tổng rác trong thùng, về ~0 sau khi đổ. 3 thùng mô phỏng không có cân,
+chỉ đếm số lượt.
 
 ## 6. Chỉ số (KPI) hiển thị
 
@@ -156,7 +157,7 @@ Khối lượng mỗi thùng **không đo trực tiếp** (cân nằm ở khay, 
 
 - 4 thùng trên giao diện, **1 thùng có cảm biến độ đầy thật**; 3 thùng còn lại chỉ có số liệu từ sự kiện,
   thẻ ghi "Mô phỏng", không mở trang chi tiết.
-- Kg từng thùng là ước tính từ cân khay (mục 5).
+- Chỉ thùng giám sát có kg (cân thật) và % đầy; 3 thùng mô phỏng chỉ đếm lượt (mục 5).
 - Một thiết bị (`smartbin-01`); dữ liệu và API vẫn giữ `device_id` để mở rộng nhiều máy.
 
 ## 9. Đã chốt

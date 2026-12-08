@@ -11,8 +11,8 @@
     "door": null,
     "hx711_dt": 20,
     "hx711_sck": 21,
-    "fill_trig": 16,
-    "fill_echo": 19
+    "fill_trig": 17,
+    "fill_echo": 22
   },
 
   "fill": {

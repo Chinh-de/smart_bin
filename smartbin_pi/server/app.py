@@ -818,6 +818,11 @@ def page_spa(_p=None):
     return r
 
 
+@app.get("/favicon.svg")
+def favicon():
+    return send_from_directory(STATIC, "favicon.svg") if (STATIC / "favicon.svg").exists() else abort(404)
+
+
 @app.get("/assets/<path:p>")
 def spa_assets(p):
     return send_from_directory(STATIC / "assets", p, max_age=31536000)     # tên file có mã băm: cache lâu

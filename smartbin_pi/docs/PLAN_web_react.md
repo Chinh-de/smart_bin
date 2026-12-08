@@ -44,7 +44,7 @@ Trang Jinja cũ giữ ở `/classic` tới khi bản mới đủ chức năng, r
 
 ## 3. Cảm biến siêu âm đo độ đầy (1 thùng)
 
-- **Phần cứng:** HC-SR04 thứ 2, TRIG **GPIO16**, ECHO **GPIO19** (qua cầu chia áp 1k/2k). Hai chân đang trống.
+- **Phần cứng:** HC-SR04 thứ 2, TRIG **GPIO17**, ECHO **GPIO22** (qua cầu chia áp 1k/2k). Hai chân đang trống.
 - **Vị trí gắn (đã chọn):** dán vào **trụ, phía trên, chiếu xéo xuống lòng thùng**, không che đường rác rơi.
   Đo xéo nên khoảng cách đo được là đường chéo, không phải chiều cao rác; không sao vì % đầy tính theo 2 mốc
   hiệu chuẩn thực tế (đo lúc thùng trống và lúc rác tới vạch đầy) ở đúng góc gắn. Lưu ý: chùm siêu âm ~15°,
