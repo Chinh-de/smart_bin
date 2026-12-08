@@ -63,7 +63,7 @@ export function Overview() {
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <Card flush className="lg:col-span-2">
           <div className="relative aspect-video bg-[#171c18]">
-            {o.live ? (
+            {o.live || o.online ? (
               <img src={`/stream/${o.device}.mjpg`} alt="Hình trực tiếp từ camera buồng chụp" className="size-full object-contain" />
             ) : (
               <div className="grid size-full place-items-center text-center text-sm text-[#c9cfc3]">
