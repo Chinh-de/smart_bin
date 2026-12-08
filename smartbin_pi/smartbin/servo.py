@@ -212,6 +212,10 @@ class SysfsPwm:
 
     def off(self, name):
         if name in self.on:
+            # tắt enable giữa chu kỳ có thể cắt cụt xung cuối -> servo hiểu là góc khác, giật nhanh đi chỗ khác.
+            # Đặt duty 0 trước (kernel áp dụng ở đầu chu kỳ sau, chân giữ mức thấp), chờ hơn 1 chu kỳ rồi mới tắt.
+            self._write(self.dirs[name] / "duty_cycle", 0)
+            time.sleep(2 * PWM_PERIOD_NS / 1e9)
             self._write(self.dirs[name] / "enable", 0)
             self.on.discard(name)
 
