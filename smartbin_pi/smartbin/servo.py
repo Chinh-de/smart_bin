@@ -383,8 +383,8 @@ class PanTilt:
         with ignore_sigint():
             for name in ("tilt", "pan"):
                 self._go_rest(name, reseat)
-            time.sleep(ARRIVE_S)
-            self.release()
+                time.sleep(ARRIVE_S)
+                self.pwm.off(name)      # tới nơi là ngắt xung ngay: giữ xung ở góc nghỉ thì servo lật săn quanh đích, khay rung
 
     def dump(self, pan, tilt_dir):
         """Xoay khay tới pan, lật theo tilt_dir để rác trượt xuống thùng, rồi về nghỉ.
