@@ -4,6 +4,7 @@
     python tools/calibrate.py
 Lệnh:
     d         đo khoảng cách 10 lần (khay trống / có vật)
+    w         in khoảng cách liên tục (realtime), Ctrl+C để dừng
     l         bật/tắt đèn buồng chụp
     s         chụp 1 ảnh webcam (bật đèn) -> calib.jpg, vẽ ô vuông giữa là vùng model nhìn thấy
     c         đọc công tắc cửa (nếu pins.door khác null)
@@ -42,6 +43,16 @@ def main():
                 print(f"khoảng cách: trung vị {sorted(vals)[5]:.1f} cm, min {min(vals):.1f}, max {max(vals):.1f}")
                 print(f"  từng lần ping: {sensor.detail(1.2)}")
                 print(f"  (hiện tại trigger_cm={hw['trigger_cm']}, clear_cm={hw['clear_cm']})")
+            elif k == "w":
+                print(f"in liên tục, Ctrl+C để dừng (trigger_cm={hw['trigger_cm']})")
+                try:
+                    while True:
+                        d = sensor.distance_cm()
+                        mark = "GẦN" if d < hw["trigger_cm"] else "xa "
+                        print(f"\r{d:6.1f} cm  {mark}  {'#' * min(60, int(d))}{' ' * 10}", end="", flush=True)
+                        time.sleep(0.1)
+                except KeyboardInterrupt:
+                    print()
             elif k == "l":
                 light = not light
                 ind.light(light)
