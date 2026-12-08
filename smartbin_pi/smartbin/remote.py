@@ -57,6 +57,10 @@ BASE_FIELDS = [
     ("Phát hiện vật", "hw.cooldown_ms", "Nghỉ sau mỗi lượt (ms)", _num(0, 20000, 100, True)),
     ("Phát hiện vật", "hw.distance_log_s", "In log siêu âm mỗi (s, 0 = tắt)", _num(0, 60, 0.5)),
     ("Phân loại", "cls.confident_threshold", "Ngưỡng chắc chắn", _num(0, 1, 0.01)),
+    ("Độ đầy thùng", "fill.empty_cm", "Khoảng cách lúc thùng trống (cm)", _num(2, 300, 0.5)),
+    ("Độ đầy thùng", "fill.full_cm", "Khoảng cách lúc thùng đầy (cm)", _num(2, 300, 0.5)),
+    ("Độ đầy thùng", "fill.warn_pct", "Ngưỡng sắp đầy (%)", _num(10, 100, 1, True)),
+    ("Độ đầy thùng", "fill.full_pct", "Ngưỡng đầy (%)", _num(10, 100, 1, True)),
 ]
 
 
@@ -82,7 +86,8 @@ class Remote:
 
     # ---------- thông số ----------
     def _build_fields(self):
-        out = [{"group": g, "key": k, "label": lbl, **spec} for g, k, lbl, spec in BASE_FIELDS]
+        out = [{"group": g, "key": k, "label": lbl, **spec} for g, k, lbl, spec in BASE_FIELDS
+               if not k.startswith("fill.") or "fill" in self.hw]
         for bid, b in sorted(self.decider.bins.items()):
             g = f"Thùng {bid}: {b['name']}"
             out.append({"group": g, "key": f"bin.{bid}.pan", "label": "Góc xoay ngang (°)", **_num(0, 180, 0.5)})
@@ -95,6 +100,8 @@ class Remote:
             return self.servo.get(rest, 0 if rest in ("pan_approach", "tilt_approach", "approach_deg") else None)
         if grp == "hw":
             return self.hw.get(rest)
+        if grp == "fill":
+            return self.hw["fill"].get(rest)
         if grp == "cls":
             return self.decider.conf_th
         bid, _, k = rest.partition(".")
@@ -144,6 +151,12 @@ class Remote:
         clear = new.get("hw.clear_cm", self.hw["clear_cm"])
         if clear < trig:
             raise ValueError(f"ngưỡng khay trống ({clear:g}) phải >= ngưỡng có vật ({trig:g})")
+        if "fill" in self.hw:
+            f = {**self.hw["fill"], **{k[5:]: v for k, v in new.items() if k.startswith("fill.")}}
+            if f["full_cm"] >= f["empty_cm"]:
+                raise ValueError("khoảng cách lúc thùng đầy phải nhỏ hơn lúc thùng trống")
+            if f["warn_pct"] > f["full_pct"]:
+                raise ValueError("ngưỡng sắp đầy phải <= ngưỡng đầy")
 
         changes = [f"{k} {self._get(k)} -> {v}" for k, v in new.items()]
         for k, v in new.items():          # gán từng khoá: luồng điều khiển đọc dict mỗi lần dùng nên nhận ngay
@@ -152,6 +165,8 @@ class Remote:
                 self.servo[rest] = v
             elif grp == "hw":
                 self.hw[rest] = v
+            elif grp == "fill":
+                self.hw["fill"][rest] = v
             elif grp == "cls":
                 self.decider.conf_th = v
             else:
@@ -189,7 +204,10 @@ class Remote:
     def _sync_once(self):
         body = {"distance_cm": self._distance()}
         if self.send_config:
-            body["config"] = {"fields": self.fields, "values": self.values()}
+            body["config"] = {"fields": self.fields, "values": self.values(),
+                              "bins": [{"id": b["id"], "name": b["name"], "classes": b["classes"]}
+                                       for _, b in sorted(self.decider.bins.items())],
+                              "scale_bin": self.hw.get("fill", {}).get("bin_id")}
         if self.result:
             body["result"] = self.result
         r = self.http.post(self.url, json=body, timeout=5)

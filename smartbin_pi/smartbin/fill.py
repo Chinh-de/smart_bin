@@ -1,0 +1,152 @@
+"""Đo độ đầy 1 thùng bằng HC-SR04 thứ 2 (dán trên trụ, chiếu xéo xuống lòng thùng), đẩy lên web server.
+
+% đầy = (empty_cm - d) / (empty_cm - full_cm), kẹp 0..100. empty_cm: đo lúc thùng trống, full_cm: đo lúc rác tới
+vạch đầy, cả hai đo ở ĐÚNG góc gắn (đo xéo nên d là đường chéo, không phải chiều cao rác). Hiệu chuẩn bằng
+tools/calibrate.py (lệnh f).
+
+Quy tắc (docs/NGHIEP_VU.md, R5-R9):
+- chỉ đo khi máy rảnh (servo đứng yên, không có lượt bỏ rác) -> không đo trúng rác đang rơi;
+- rác không tự biến mất: % chỉ TĂNG khi giá trị mới giữ ổn định rise_s giây; giảm lặt vặt là nhiễu -> bỏ;
+- % tụt từ > 50 xuống < 10 và giữ empty_s giây -> coi là vừa đổ thùng (báo "emptied" lên server), về 0;
+- không đo được lâu -> báo None (web hiện "Không rõ")."""
+import logging
+import statistics
+import threading
+import time
+
+import requests
+
+log = logging.getLogger(__name__)
+
+DEFAULTS = {"bin_id": 4, "empty_cm": 40.0, "full_cm": 10.0, "warn_pct": 80, "full_pct": 95,
+            "period_s": 2.0, "rise_s": 10.0, "empty_s": 30.0}
+
+
+def to_pct(d, empty_cm, full_cm):
+    if d is None or empty_cm <= full_cm:
+        return None
+    return max(0.0, min(100.0, (empty_cm - d) / (empty_cm - full_cm) * 100))
+
+
+class FillTracker:
+    """Phần tính toán, không đụng phần cứng (thử được trên laptop)."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg                # dict dùng chung, web chỉnh được lúc chạy
+        self.pct = None               # % đang báo
+        self._cand, self._cand_since = None, None
+        self.emptied = False          # vừa phát hiện đổ thùng (đọc rồi xoá ở lần gửi)
+
+    def add(self, pct, t=None):
+        t = time.monotonic() if t is None else t
+        if pct is None:
+            return
+        if self.pct is None:
+            self.pct = pct
+            return
+        c = self.cfg
+        if pct > self.pct + 2:                       # tăng: phải giữ rise_s giây
+            key = "up"
+            hold = c.get("rise_s", DEFAULTS["rise_s"])
+        elif self.pct > 50 and pct < 10:             # tụt mạnh: nghi đổ thùng
+            key = "empty"
+            hold = c.get("empty_s", DEFAULTS["empty_s"])
+        else:                                        # giảm nhỏ / đứng yên: nhiễu, giữ số cũ
+            self._cand, self._cand_since = None, None
+            return
+        if self._cand != key:
+            self._cand, self._cand_since = key, t
+            return
+        if t - self._cand_since >= hold:
+            if key == "empty":
+                self.emptied = True
+                log.info("Độ đầy: %.0f%% -> %.0f%%, coi là vừa đổ thùng", self.pct, pct)
+            self.pct = pct
+            self._cand, self._cand_since = None, None
+
+    def reset(self):
+        """Người dùng bấm "Đã đổ thùng"."""
+        self.pct, self._cand, self._cand_since = 0.0, None, None
+
+
+class FillMonitor:
+    def __init__(self, sensor, cfg, server_url=None, api_key=None, device_id=None, is_idle=None):
+        """sensor: có .peek_cm() hoặc .distance_cm(); cfg: mục "fill" của hardware.json (dict dùng chung);
+        is_idle(): True khi máy đang chờ vật (được đo)."""
+        self.sensor, self.cfg = sensor, cfg
+        self.tracker = FillTracker(cfg)
+        self.is_idle = is_idle or (lambda: True)
+        self.distance = None
+        self._vals = []
+        self._last_ok = 0.0
+        self._stop = threading.Event()
+        self.url = f"{server_url.rstrip('/')}/api/fill/{device_id}" if server_url else None
+        self.http = requests.Session()
+        self.http.headers["X-API-Key"] = api_key or ""
+        threading.Thread(target=self._loop, daemon=True, name="fill").start()
+
+    def _read(self):
+        try:
+            read = getattr(self.sensor, "peek_cm", None) or self.sensor.distance_cm
+            return read()
+        except Exception:
+            return None
+
+    def state(self):
+        c = self.cfg
+        pct = self.tracker.pct if time.monotonic() - self._last_ok < 60 else None   # R9: lâu không đo được
+        level = None
+        if pct is not None:
+            level = "full" if pct >= c.get("full_pct", 95) else "warn" if pct >= c.get("warn_pct", 80) else "ok"
+        return {"bin_id": c.get("bin_id"), "pct": None if pct is None else round(pct, 1), "level": level,
+                "distance_cm": None if self.distance is None else round(self.distance, 1),
+                "empty_cm": c.get("empty_cm"), "full_cm": c.get("full_cm"),
+                "warn_pct": c.get("warn_pct"), "full_pct": c.get("full_pct")}
+
+    def _loop(self):
+        while not self._stop.wait(self.cfg.get("period_s", DEFAULTS["period_s"])):
+            if self.is_idle():
+                d = self._read()
+                if d is not None and 2 <= d < 400:
+                    self._vals = (self._vals + [d])[-5:]
+                    self.distance = statistics.median(self._vals)
+                    self._last_ok = time.monotonic()
+                    self.tracker.add(to_pct(self.distance, self.cfg["empty_cm"], self.cfg["full_cm"]))
+            if self.url:
+                self._push()
+
+    def _push(self):
+        body = self.state()
+        body["emptied"] = self.tracker.emptied
+        try:
+            r = self.http.post(self.url, json=body, timeout=3)
+            if r.ok:
+                self.tracker.emptied = False
+                if (r.json() or {}).get("reset"):        # web bấm "Đã đổ thùng"
+                    self.tracker.reset()
+        except (requests.RequestException, ValueError):
+            pass
+
+    def close(self):
+        self._stop.set()
+
+
+class FakeFillSensor:
+    """Giả lập (--mock): mỗi lần thả vào thùng được giám sát rác cao thêm một chút."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.d = cfg["empty_cm"]
+
+    def drop(self):
+        self.d = max(self.cfg["full_cm"] - 2, self.d - (self.cfg["empty_cm"] - self.cfg["full_cm"]) * 0.08)
+
+    def empty(self):
+        self.d = self.cfg["empty_cm"]
+
+    def peek_cm(self):
+        import random
+        return self.d + random.gauss(0, 0.3)
+
+    def close(self):
+        pass

@@ -11,6 +11,8 @@ from pathlib import Path
 
 import requests
 
+from smartbin import firmware
+
 log = logging.getLogger(__name__)
 BACKOFF_S = [5, 10, 30, 60, 120, 300]
 
@@ -95,6 +97,7 @@ class Uploader:
                     "uptime_s": int(time.time() - self.started),
                     "cpu_temp_c": _cpu_temp(),
                     "pending": self.pending(),
+                    "firmware": firmware.version(),
                 })
                 ok, why = r.ok, f"HTTP {r.status_code}" + (" (sai api_key?)" if r.status_code == 401 else "")
             except requests.RequestException as e:

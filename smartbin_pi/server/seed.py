@@ -46,6 +46,36 @@ def add_scale_weights(events, scale_bin, rng):
         e["weight_g"] = None if rng.random() < 0.03 else total
 
 
+def add_bin_history(con, events, device, scale_bin, rng):
+    """Thùng có cân + cảm biến độ đầy: mẫu cân mỗi 10 phút, % đầy tỷ lệ theo khối lượng (thùng đầy ~ BIN_FULL_G),
+    và 1 lượt đổ thùng mỗi lần số cân về 0."""
+    pts = [(datetime.fromisoformat(e["ts"]), e["weight_g"]) for e in events if e["weight_g"] is not None]
+    if not pts:
+        return
+    t, end, i, cur = pts[0][0], pts[-1][0] + timedelta(hours=1), 0, 0
+    prev = 0
+    items = 0
+    while t <= end:
+        while i < len(pts) and pts[i][0] <= t:
+            prev, cur = cur, pts[i][1]
+            if cur < prev:                                   # vừa đổ thùng
+                con.execute("INSERT INTO bin_empties(device_id, bin_id, ts, weight_g, items, fill_pct, by) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?)", (device, scale_bin, pts[i][0].isoformat(timespec="seconds"),
+                                                             prev, items, round(min(100, prev / BIN_FULL_G * 100), 1),
+                                                             rng.choice(["user", "auto"])))
+                items = 0
+            else:
+                items += 1
+            i += 1
+        ts = t.isoformat(timespec="seconds")
+        g = cur + rng.gauss(0, 0.6)
+        con.execute("INSERT INTO weight_samples(device_id, ts, grams) VALUES (?, ?, ?)", (device, ts, round(g)))
+        pct = max(0.0, min(100.0, cur / BIN_FULL_G * 100 + rng.gauss(0, 1.2)))
+        con.execute("INSERT INTO fill_samples(device_id, bin_id, ts, pct, distance_cm) VALUES (?, ?, ?, ?, ?)",
+                    (device, scale_bin, ts, round(pct, 1), round(40 - pct / 100 * 30, 1)))
+        t += timedelta(minutes=10)
+
+
 def draw(path, cls, prob):
     import cv2
     import numpy as np
@@ -150,6 +180,7 @@ def main():
                        VALUES (:event_id, :device_id, :ts, :result, :bin_id, :bin_name, :message,
                        :top_class, :top_prob, :top3, :bin_probs, :uncertain, :distance_cm, :inference_ms, :total_ms,
                        :model, :image_path, :received_at, :weight_g)""", e)
+    add_bin_history(con, events, args.device, args.scale_bin, rng)
     con.execute("INSERT INTO devices VALUES (?, ?, ?)", (args.device, now.isoformat(timespec="seconds"),
                 json.dumps({"device_id": args.device, "cpu_temp_c": 52.3, "pending": 0, "uptime_s": 5400})))
     con.commit()

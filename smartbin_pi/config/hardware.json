@@ -10,7 +10,29 @@
     "buzzer": 26,
     "door": null,
     "hx711_dt": 20,
-    "hx711_sck": 21
+    "hx711_sck": 21,
+    "fill_trig": 16,
+    "fill_echo": 19
+  },
+
+  "fill": {
+    "bin_id": 4,
+    "empty_cm": 40,
+    "full_cm": 10,
+    "warn_pct": 80,
+    "full_pct": 95,
+    "period_s": 2,
+    "rise_s": 10,
+    "empty_s": 30
+  },
+
+  "scale_filter": {
+    "window_s": 1.5,
+    "stable_band_g": 3,
+    "hold_band_g": 2,
+    "step_g": 1,
+    "zero_band_g": 5,
+    "zero_after_s": 5
   },
 
   "servo": {

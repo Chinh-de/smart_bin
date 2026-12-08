@@ -139,14 +139,73 @@ def to_grams(raw, calib):
     return (raw - calib["offset"]) / calib["scale"]
 
 
+class StableFilter:
+    """Làm số cân đứng yên khi không có gì thay đổi (cân HX711 nhiễu vài gram).
+
+    - cửa sổ window_s giây gần nhất: max - min < stable_band_g -> ỔN ĐỊNH;
+    - đang ổn định: hiện trung vị cửa sổ, nhưng CHỈ đổi số đang hiện khi lệch > hold_band_g -> không nhảy 1-2 g;
+    - đang dao động (đặt / lấy vật): hiện trung vị mẫu gần nhất, cờ stable = False;
+    - bám điểm 0: ổn định gần 0 (|g| < zero_band_g) liên tục zero_after_s -> trả về độ trôi để Scale chỉnh offset;
+    - làm tròn theo step_g."""
+
+    def __init__(self, window_s=1.5, stable_band_g=3.0, hold_band_g=2.0, step_g=1.0, zero_band_g=5.0,
+                 zero_after_s=5.0):
+        self.window_s, self.stable_band_g, self.hold_band_g = window_s, stable_band_g, hold_band_g
+        self.step_g, self.zero_band_g, self.zero_after_s = step_g, zero_band_g, zero_after_s
+        self.buf = []                 # [(t, g)]
+        self.shown = None
+        self.stable = False
+        self._zero_since = None
+
+    def _round(self, g):
+        return round(g / self.step_g) * self.step_g if self.step_g > 0 else g
+
+    def add(self, g, t=None):
+        """Thêm 1 mẫu (gram). Trả về độ trôi điểm 0 (gram) cần trừ vào offset, hoặc None."""
+        t = time.monotonic() if t is None else t
+        self.buf.append((t, g))
+        self.buf = [(ti, gi) for ti, gi in self.buf if t - ti <= self.window_s]
+        vals = [gi for _, gi in self.buf]
+        full = t - self.buf[0][0] >= self.window_s * 0.6 and len(vals) >= 3
+        if self.stable and self.shown is not None:
+            # đã ổn định: giữ tới khi có mẫu lệch hẳn khỏi số đang hiện (có vật đặt vào / lấy ra)
+            self.stable = abs(statistics.median(vals[-3:]) - self.shown) < self.stable_band_g
+        else:
+            self.stable = full and statistics.pstdev(vals) < self.stable_band_g / 2
+        if self.stable:
+            mean = statistics.median(vals)   # trung vị: 1 mẫu mới lệch (vừa đặt vật) không kéo số đang hiện
+            if self.shown is None or abs(mean - self.shown) > self.hold_band_g:
+                self.shown = self._round(mean)
+            if abs(mean) < self.zero_band_g:
+                if self._zero_since is None:
+                    self._zero_since = t
+                elif t - self._zero_since >= self.zero_after_s and abs(mean) >= self.step_g / 2:
+                    self._zero_since = t
+                    self.buf = [(ti, gi - mean) for ti, gi in self.buf]
+                    self.shown = 0.0
+                    return mean
+            else:
+                self._zero_since = None
+        else:
+            self._zero_since = None
+            self.shown = self._round(statistics.median(vals[-3:]))
+        return None
+
+
 class Scale:
     """Luồng nền đọc cân liên tục; .grams() trả số mới nhất (None nếu đang lỗi / chưa có).
 
     Có server_url thì đẩy {grams, calibrated} lên server mỗi push_s giây để web hiện cạnh video."""
 
-    def __init__(self, sensor, server_url=None, api_key=None, device_id=None, push_s=1.0, samples=3):
+    def __init__(self, sensor, server_url=None, api_key=None, device_id=None, push_s=1.0, samples=3, filt=None):
         self.sensor, self.samples, self.push_s = sensor, samples, push_s
-        self.calib = load_calib()
+        self.fake = isinstance(sensor, FakeHx711)
+        # giả lập: hiệu chuẩn sẵn theo cân giả, KHÔNG đọc/ghi config/loadcell.json của máy thật
+        if self.fake:
+            self.calib = {"offset": sensor.base, "scale": sensor.COUNTS_PER_GRAM, "calibrated": True}
+        else:
+            self.calib = load_calib()
+        self.filter = StableFilter(**(filt or {}))
         self._val, self._ts, self._err = None, 0.0, None
         self._raw = None
         self._msg = None                    # kết quả lệnh tare/hiệu chuẩn gần nhất, báo lên web
@@ -170,6 +229,10 @@ class Scale:
             try:
                 raw = sample(self.sensor, self.samples)
                 g = to_grams(raw, self.calib)
+                drift = self.filter.add(g) if self.calib["calibrated"] else None
+                if drift is not None:          # trống lâu mà lệch khỏi 0: chỉnh offset (chống trôi), không lưu file
+                    self.calib["offset"] += drift * self.calib["scale"]
+                    log.debug("Cân: bám điểm 0, chỉnh %.1f g", drift)
                 with self._lock:
                     self._val, self._raw, self._ts, self._err = g, raw, time.monotonic(), None
                 if err_before:
@@ -201,7 +264,8 @@ class Scale:
             try:
                 if cmd.get("cmd") == "scale_tare":
                     self.calib["offset"] = sample(self.sensor, 10)
-                    save_calib(self.calib)
+                    if not self.fake:
+                        save_calib(self.calib)
                     self._say(True, f"đã tare, offset = {self.calib['offset']:.0f}")
                 elif cmd.get("cmd") == "scale_calib":
                     grams = float(cmd.get("grams"))
@@ -213,16 +277,30 @@ class Scale:
                         raise ValueError(f"chênh so với điểm 0 chỉ {delta:.0f}: chưa đặt vật lên cân, "
                                          f"chưa tare, hoặc load cell nối sai")
                     self.calib.update(scale=delta / grams, calibrated=True)
-                    save_calib(self.calib)
+                    if not self.fake:
+                        save_calib(self.calib)
                     self._say(True, f"đã hiệu chuẩn, hệ số = {self.calib['scale']:.3f} số đếm/gram"
                                     + (" (âm: nên đảo dây A+ A-)" if self.calib["scale"] < 0 else ""))
             except Exception as e:      # lệnh sai không được làm chết luồng cân
                 self._say(False, f"lỗi: {e}")
 
     def grams(self):
+        """Số đã lọc để hiển thị / ghi sự kiện (đứng yên khi ổn định). Chưa hiệu chuẩn thì là số tức thời."""
         with self._lock:
             fresh = self._val is not None and time.monotonic() - self._ts < 3
-            return round(self._val, 1) if fresh else None
+            if not fresh:
+                return None
+            if self.calib["calibrated"] and self.filter.shown is not None:
+                return self.filter.shown
+            return round(self._val, 1)
+
+    def stable(self):
+        with self._lock:
+            return bool(self.calib["calibrated"] and self.filter.stable)
+
+    def _live(self):
+        with self._lock:
+            return round(self._val, 1) if self._val is not None else None
 
     def _push_loop(self):
         ok_before = None
@@ -231,7 +309,8 @@ class Scale:
                 err, raw, msg = self._err, self._raw, self._msg
             try:
                 r = self.http.post(self.url, timeout=3, json={
-                    "grams": self.grams(), "calibrated": self.calib["calibrated"], "error": err,
+                    "grams": self.grams(), "stable": self.stable(), "live_grams": self._live(),
+                    "calibrated": self.calib["calibrated"], "error": err,
                     "raw": raw, "offset": self.calib["offset"], "scale": self.calib["scale"], "msg": msg})
                 ok = r.ok
             except requests.RequestException:

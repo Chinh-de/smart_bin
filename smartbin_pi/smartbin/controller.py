@@ -40,6 +40,7 @@ class Controller:
         self._distance_log_s = None       # --show-distance ghi đè; không thì đọc hw (web chỉnh được lúc chạy)
         self.manual = threading.Event()   # phím Enter (main.py --keyboard): chạy như khi siêu âm phát hiện vật
         self.commands = queue.Queue()     # lệnh thử servo từ web (smartbin/remote.py), chạy lúc đang chờ vật
+        self.on_update = None             # lệnh cập nhật firmware từ web: main.py gán (smartbin/firmware.py)
 
     # ---------- tiện ích ----------
     @property
@@ -133,6 +134,9 @@ class Controller:
                     log.info("Web: thử thả vào thùng %s %s (ngang %s°, lật %+d)", b["id"], b["name"], b["pan"],
                              b["tilt_dir"])
                     self.servos.dump(b["pan"], b["tilt_dir"])
+                elif cmd.get("cmd") == "update" and self.on_update:
+                    log.info("Web: cập nhật firmware -> %s", cmd.get("ref"))
+                    self.on_update(cmd)          # thành công thì raise RestartRequested (đi thẳng ra main.py)
                 elif cmd.get("cmd") == "home":
                     log.info("Web: về vị trí nghỉ (lùi ra %s° rồi quay mượt về từng servo)", RESEAT_DEG)
                     self.servos.home(reseat=True)

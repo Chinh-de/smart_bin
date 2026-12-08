@@ -21,9 +21,28 @@ CREATE TABLE IF NOT EXISTS events (
     model        TEXT,
     image_path   TEXT,
     received_at  TEXT NOT NULL,
-    weight_g     REAL                    -- khối lượng trên khay lúc chụp (gram), NULL nếu cân lỗi/chưa hiệu chuẩn
+    weight_g     REAL,                   -- số cân của thùng có cân sau lượt này (gram), NULL nếu cân lỗi/chưa hiệu chuẩn
+    corrected_class TEXT,                -- người dùng bấm "Sai loại" và chọn lớp đúng
+    corrected_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_events_ts ON events(ts);
+CREATE TABLE IF NOT EXISTS fill_samples (    -- độ đầy thùng có cảm biến, 1 mẫu/phút
+    device_id TEXT NOT NULL, bin_id INTEGER NOT NULL, ts TEXT NOT NULL, pct REAL, distance_cm REAL
+);
+CREATE INDEX IF NOT EXISTS idx_fill_ts ON fill_samples(device_id, bin_id, ts);
+CREATE TABLE IF NOT EXISTS weight_samples (  -- số cân (thùng có cân) khi ổn định, 1 mẫu/phút
+    device_id TEXT NOT NULL, ts TEXT NOT NULL, grams REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_weight_ts ON weight_samples(device_id, ts);
+CREATE TABLE IF NOT EXISTS bin_empties (     -- các lượt đổ thùng
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id TEXT NOT NULL, bin_id INTEGER NOT NULL, ts TEXT NOT NULL,
+    weight_g REAL, items INTEGER, fill_pct REAL, by TEXT NOT NULL      -- by: user | auto
+);
+CREATE TABLE IF NOT EXISTS firmware_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id TEXT NOT NULL, ts TEXT NOT NULL, ref TEXT, from_sha TEXT, status TEXT, log TEXT   -- log: JSON
+);
 CREATE TABLE IF NOT EXISTS devices (
     device_id  TEXT PRIMARY KEY,
     last_seen  TEXT NOT NULL,
@@ -36,9 +55,11 @@ def connect(path):
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
-    if "weight_g" not in {r["name"] for r in con.execute("PRAGMA table_info(events)")}:
-        con.execute("ALTER TABLE events ADD COLUMN weight_g REAL")      # CSDL tạo trước khi có cột này
-        con.commit()
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(events)")}
+    for col, typ in (("weight_g", "REAL"), ("corrected_class", "TEXT"), ("corrected_at", "TEXT")):
+        if col not in cols:                      # CSDL tạo trước khi có cột này
+            con.execute(f"ALTER TABLE events ADD COLUMN {col} {typ}")
+    con.commit()
     return con
 
 

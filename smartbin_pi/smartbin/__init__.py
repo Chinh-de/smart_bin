@@ -24,6 +24,8 @@ def apply_local(cfg, values):
             hw["servo"][rest] = v
         elif grp == "hw" and rest in hw and not isinstance(hw[rest], dict):
             hw[rest] = v
+        elif grp == "fill" and rest in hw.get("fill", {}):
+            hw["fill"][rest] = v
         elif grp == "cls" and rest in bins and not isinstance(bins[rest], (dict, list)):
             bins[rest] = v
         elif grp == "bin" and rest.count(".") == 1 and rest.split(".")[0].isdigit() \

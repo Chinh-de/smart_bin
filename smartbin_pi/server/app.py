@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from flask import Flask, Response, abort, g, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, abort, g, jsonify, redirect, render_template, request, send_from_directory
 
 import db
 
@@ -196,10 +196,11 @@ def compute_stats(date=None):
             f"SELECT {col} AS k, COUNT(*) AS n FROM events {where} GROUP BY {col} ORDER BY n DESC", args)]
 
     tot = con.execute(f"""SELECT COUNT(*) AS n, AVG(inference_ms) AS inf, AVG(total_ms) AS total,
-                          SUM(result = 'REJECT') AS rej, SUM(result = 'ERROR') AS err, SUM(uncertain) AS unc
+                          SUM(result = 'REJECT') AS rej, SUM(result = 'ERROR') AS err, SUM(uncertain) AS unc,
+                          SUM(corrected_class IS NOT NULL AND corrected_class != top_class) AS wrong
                           FROM events {where}""", args).fetchone()
     return {
-        "total": tot["n"], "reject": tot["rej"] or 0, "error": tot["err"] or 0, "uncertain": tot["unc"] or 0,
+        "total": tot["n"], "wrong": tot["wrong"] or 0, "reject": tot["rej"] or 0, "error": tot["err"] or 0, "uncertain": tot["unc"] or 0,
         "avg_inference_ms": round(tot["inf"] or 0, 1), "avg_total_ms": round(tot["total"] or 0),
         "by_bin": [dict(r) for r in con.execute(
             f"""SELECT COALESCE(bin_name, CASE result WHEN 'REJECT' THEN 'Từ chối' ELSE 'Lỗi' END) AS k,
@@ -278,10 +279,19 @@ def api_weight(device_id):
     if not SAFE_ID.match(device_id) or not (g is None or isinstance(g, (int, float))):
         return jsonify(error="dữ liệu cân không hợp lệ"), 400
     if device_id in WEIGHTS or len(WEIGHTS) < MAX_STREAMS:
-        WEIGHTS[device_id] = {"grams": g, "calibrated": bool(d.get("calibrated")),
+        WEIGHTS[device_id] = {"grams": g, "calibrated": bool(d.get("calibrated")), "stable": bool(d.get("stable")),
+                              "live_grams": d["live_grams"] if isinstance(d.get("live_grams"), (int, float)) else None,
                               "error": str(d["error"])[:200] if d.get("error") else None, "ts": time.time(),
                               **{k: d[k] for k in ("raw", "offset", "scale") if isinstance(d.get(k), (int, float))},
                               "msg": _scale_msg(d.get("msg"))}
+        rt = get_rt(device_id)
+        minute = now_iso()[:16]
+        if rt and g is not None and d.get("calibrated") and d.get("stable") and rt.last_weight_sample != minute:
+            rt.last_weight_sample = minute
+            con = get_db()
+            con.execute("INSERT INTO weight_samples(device_id, ts, grams) VALUES (?, ?, ?)",
+                        (device_id, now_iso(), g))
+            con.commit()
     return jsonify(status="ok")
 
 
@@ -295,7 +305,8 @@ def weight_of(device_id):
     w = WEIGHTS.get(device_id)
     if not w or time.time() - w["ts"] > WEIGHT_STALE_S:
         return None
-    return {k: w.get(k) for k in ("grams", "calibrated", "error", "raw", "offset", "scale", "msg")}
+    return {k: w.get(k) for k in ("grams", "calibrated", "stable", "live_grams", "error", "raw", "offset", "scale",
+                                  "msg")}
 
 
 @app.get("/api/stream/state")
@@ -363,6 +374,11 @@ class DeviceRT:
         self.result = None           # kết quả áp dụng gần nhất do Pi báo
         self.commands = []
         self.last_sync = 0.0
+        self.bins, self.scale_bin = None, None      # danh sách thùng + thùng có cân/cảm biến (Pi báo)
+        self.fill, self.fill_ts = None, 0.0         # độ đầy thùng giám sát (Pi báo)
+        self.fill_reset = False                     # web bấm "Đã đổ thùng", báo Pi ở lần gửi sau
+        self.last_fill_sample = self.last_weight_sample = ""   # phút đã lưu mẫu gần nhất
+        self.firmware = None                        # tiến trình cập nhật firmware đang chạy
 
 
 RT, RT_LOCK = {}, threading.Lock()
@@ -393,6 +409,9 @@ def api_sync(device_id):
         c = d.get("config")
         if isinstance(c, dict) and isinstance(c.get("fields"), list) and isinstance(c.get("values"), dict):
             rt.fields, rt.values, rt.config_ts = c["fields"], c["values"], time.time()
+            if isinstance(c.get("bins"), list):
+                rt.bins = [b for b in c["bins"] if isinstance(b, dict) and isinstance(b.get("id"), int)]
+            rt.scale_bin = c.get("scale_bin") if isinstance(c.get("scale_bin"), int) else None
         r = d.get("result")
         if isinstance(r, dict):
             rt.result = {**r, "ts": time.time()}
@@ -441,6 +460,10 @@ def api_command(device_id):
         cmd = {"cmd": "home"}
     elif d.get("cmd") == "bin" and isinstance(d.get("bin"), int):
         cmd = {"cmd": "bin", "bin": d["bin"]}
+    elif d.get("cmd") == "update" and isinstance(d.get("ref"), str) and re.match(r"^[A-Za-z0-9._/-]{1,100}$", d["ref"]):
+        cmd = {"cmd": "update", "ref": d["ref"]}
+        with rt.lock:
+            rt.firmware = {"ref": d["ref"], "state": "queued", "steps": [], "ts": time.time()}
     elif d.get("cmd") == "scale_tare":
         cmd = {"cmd": "scale_tare"}
     elif d.get("cmd") == "scale_calib" and isinstance(d.get("grams"), (int, float)) \
@@ -453,6 +476,242 @@ def api_command(device_id):
             return jsonify(error="đang có lệnh chờ, thử lại sau"), 429
         rt.commands.append(cmd)
     return jsonify(status="ok")
+
+
+
+# ---------------- độ đầy thùng + đổ thùng ----------------
+FILL_STALE_S = 15
+
+
+@app.post("/api/fill/<device_id>")
+def api_fill(device_id):
+    """Pi (smartbin/fill.py) báo độ đầy thùng giám sát mỗi vài giây. Trả reset=True nếu web vừa bấm "Đã đổ thùng"."""
+    require_key()
+    d = request.get_json(silent=True)
+    rt = get_rt(device_id, create=True)
+    if not isinstance(d, dict) or rt is None or not isinstance(d.get("bin_id"), int):
+        return jsonify(error="dữ liệu không hợp lệ"), 400
+    pct = d.get("pct") if isinstance(d.get("pct"), (int, float)) else None
+    keep = ("bin_id", "pct", "level", "distance_cm", "empty_cm", "full_cm", "warn_pct", "full_pct")
+    con = get_db()
+    with rt.lock:
+        rt.fill, rt.fill_ts = {k: d.get(k) for k in keep}, time.time()
+        reset, rt.fill_reset = rt.fill_reset, False
+        minute = now_iso()[:16]
+        sample = pct is not None and rt.last_fill_sample != minute
+        if sample:
+            rt.last_fill_sample = minute
+    if sample:
+        con.execute("INSERT INTO fill_samples(device_id, bin_id, ts, pct, distance_cm) VALUES (?, ?, ?, ?, ?)",
+                    (device_id, d["bin_id"], now_iso(), pct, d.get("distance_cm")))
+    if d.get("emptied"):
+        record_empty(con, device_id, d["bin_id"], "auto", fill_pct=None)
+    con.commit()
+    return jsonify(status="ok", reset=reset)
+
+
+def fill_of(rt):
+    if rt is None:
+        return None
+    with rt.lock:
+        if rt.fill is None:
+            return None
+        return {**rt.fill, "fresh": time.time() - rt.fill_ts < FILL_STALE_S}
+
+
+def last_empty_ts(con, device_id, bin_id):
+    r = con.execute("SELECT MAX(ts) FROM bin_empties WHERE device_id = ? AND bin_id = ?",
+                    (device_id, bin_id)).fetchone()
+    return r[0] or ""
+
+
+def record_empty(con, device_id, bin_id, by, fill_pct=None):
+    """Ghi 1 lượt đổ thùng: số lượt + khối lượng từ lần đổ trước tới giờ."""
+    since = last_empty_ts(con, device_id, bin_id)
+    items = con.execute("SELECT COUNT(*) FROM events WHERE device_id = ? AND bin_id = ? AND result = 'BIN' "
+                        "AND ts > ?", (device_id, bin_id, since)).fetchone()[0]
+    rt = get_rt(device_id)
+    w = weight_of(device_id) if rt and rt.scale_bin == bin_id else None
+    con.execute("INSERT INTO bin_empties(device_id, bin_id, ts, weight_g, items, fill_pct, by) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (device_id, bin_id, now_iso(), w["grams"] if w else None, items, fill_pct, by))
+
+
+@app.post("/api/bins/<device_id>/<int:bin_id>/empty")
+def api_bin_empty(device_id, bin_id):
+    """Người dùng bấm "Đã đổ thùng"."""
+    rt = get_rt(device_id)
+    f = fill_of(rt)
+    con = get_db()
+    record_empty(con, device_id, bin_id, "user", f["pct"] if f and f.get("bin_id") == bin_id else None)
+    con.commit()
+    if rt and f and f.get("bin_id") == bin_id:
+        with rt.lock:
+            rt.fill_reset = True
+    return jsonify(status="ok")
+
+
+@app.get("/api/bins/<device_id>/<int:bin_id>/empties")
+def api_bin_empties(device_id, bin_id):
+    rows = get_db().execute("SELECT * FROM bin_empties WHERE device_id = ? AND bin_id = ? ORDER BY ts DESC "
+                            "LIMIT 50", (device_id, bin_id)).fetchall()
+    return jsonify([dict(r) for r in rows])
+
+
+def since_iso(hours):
+    return (datetime.now().astimezone() - timedelta(hours=hours)).isoformat(timespec="seconds")
+
+
+@app.get("/api/fill/history")
+def api_fill_history():
+    a = request.args
+    hours = max(0.5, min(a.get("hours", 24, type=float), 24 * 30))
+    rows = get_db().execute("SELECT ts, pct, distance_cm FROM fill_samples WHERE device_id = ? AND bin_id = ? "
+                            "AND ts >= ? ORDER BY ts", (a.get("device", ""), a.get("bin", 0, type=int),
+                                                         since_iso(hours))).fetchall()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.get("/api/weights/series")
+def api_weight_series():
+    """Số cân của thùng có cân theo thời gian (mẫu ổn định 1 phút/lần) + lượt bỏ rác theo khung giờ/ngày."""
+    a = request.args
+    dev = a.get("device", "")
+    hours = max(1, min(a.get("hours", 24, type=float), 24 * 90))
+    bucket = 13 if a.get("bucket", "hour") == "hour" else 10        # độ dài tiền tố ts: giờ / ngày
+    since = since_iso(hours)
+    con = get_db()
+    samples = [dict(r) for r in con.execute("SELECT ts, grams FROM weight_samples WHERE device_id = ? AND ts >= ? "
+                                            "ORDER BY ts", (dev, since))]
+    if len(samples) > 600:                                          # thưa bớt cho biểu đồ
+        step = len(samples) / 600
+        samples = [samples[int(i * step)] for i in range(600)]
+    per = [dict(r) for r in con.execute(
+        f"""SELECT substr(ts, 1, {bucket}) AS k, bin_id, COUNT(*) AS n FROM events
+            WHERE device_id = ? AND ts >= ? AND result = 'BIN' GROUP BY k, bin_id ORDER BY k""", (dev, since))]
+    return jsonify(samples=samples, per_bucket=per)
+
+
+@app.get("/api/overview")
+def api_overview():
+    """Mọi thứ trang Tổng quan cần trong 1 lần gọi (web gọi mỗi giây)."""
+    ids = device_ids()
+    dev = request.args.get("device")
+    dev = dev if dev in ids else (ids[0] if ids else None)
+    if dev is None:
+        return jsonify(device=None, devices=[])
+    con = get_db()
+    rt = get_rt(dev)
+    info = next((d for d in devices() if d["id"] == dev), None)
+    s = get_stream(dev)
+    today = datetime.now().astimezone().date().isoformat()
+    counts = {r["bin_id"]: r["n"] for r in con.execute(
+        "SELECT bin_id, COUNT(*) AS n FROM events WHERE device_id = ? AND result = 'BIN' AND substr(ts, 1, 10) = ? "
+        "GROUP BY bin_id", (dev, today))}
+    tot = con.execute("SELECT COUNT(*) AS n, SUM(result = 'BIN') AS ok, SUM(result = 'ERROR') AS err "
+                      "FROM events WHERE device_id = ? AND substr(ts, 1, 10) = ?", (dev, today)).fetchone()
+    bins_cfg = (rt.bins if rt else None) or [dict(id=r["bin_id"], name=r["bin_name"], classes=[]) for r in con.execute(
+        "SELECT DISTINCT bin_id, bin_name FROM events WHERE bin_id IS NOT NULL ORDER BY 1")]
+    scale_bin = rt.scale_bin if rt else None
+    fill = fill_of(rt)
+    bins = []
+    for b in bins_cfg:
+        since = last_empty_ts(con, dev, b["id"])
+        items_since = con.execute("SELECT COUNT(*) FROM events WHERE device_id = ? AND bin_id = ? AND result = 'BIN' "
+                                  "AND ts > ?", (dev, b["id"], since)).fetchone()[0]
+        bins.append({**b, "today": counts.get(b["id"], 0), "since_empty": items_since, "last_empty": since or None,
+                     "monitored": b["id"] == scale_bin or (fill is not None and fill.get("bin_id") == b["id"])})
+    latest = query_events(limit=1, device=dev)
+    return jsonify(
+        device=dev, devices=ids,
+        online=bool(info and info["online"]) or bool(rt and time.time() - rt.last_sync < SYNC_ONLINE_S),
+        last_seen=info["last_seen"] if info else None,
+        firmware=(info or {}).get("info", {}).get("firmware"),
+        live=bool(s and s.ts > 0 and time.time() - s.ts < STREAM_LIVE_S),
+        weight=weight_of(dev), distance=distance_of(rt), fill=fill, scale_bin=scale_bin,
+        bins=bins, today={"total": tot["n"], "ok": tot["ok"] or 0, "error": tot["err"] or 0},
+        latest=latest[0] if latest else None)
+
+
+# ---------------- sự kiện: chi tiết + "Sai loại" ----------------
+@app.get("/api/events/<event_id>")
+def api_event(event_id):
+    r = get_db().execute("SELECT * FROM events WHERE event_id = ?", (event_id,)).fetchone()
+    if not r:
+        return jsonify(error="không có sự kiện"), 404
+    return jsonify(db.row_to_event(r))
+
+
+@app.post("/api/events/<event_id>/correct")
+def api_event_correct(event_id):
+    """Người dùng báo phân loại sai: lưu lớp đúng (class = null để bỏ đánh dấu)."""
+    d = request.get_json(silent=True) or {}
+    cls = d.get("class")
+    if cls is not None and not (isinstance(cls, str) and SAFE_ID.match(cls)):
+        return jsonify(error="lớp không hợp lệ"), 400
+    con = get_db()
+    n = con.execute("UPDATE events SET corrected_class = ?, corrected_at = ? WHERE event_id = ?",
+                    (cls, now_iso() if cls else None, event_id)).rowcount
+    con.commit()
+    return (jsonify(status="ok"), 200) if n else (jsonify(error="không có sự kiện"), 404)
+
+
+@app.get("/api/classes")
+def api_classes():
+    con = get_db()
+    names = {r[0] for r in con.execute("SELECT DISTINCT top_class FROM events WHERE top_class IS NOT NULL")}
+    with RT_LOCK:
+        for rt in RT.values():
+            for b in rt.bins or []:
+                names |= set(b.get("classes") or [])
+    return jsonify(sorted(names))
+
+
+# ---------------- firmware ----------------
+@app.post("/api/firmware/<device_id>/status")
+def api_firmware_status(device_id):
+    """Pi báo từng bước cập nhật (smartbin/firmware_report.py)."""
+    require_key()
+    d = request.get_json(silent=True) or {}
+    rt = get_rt(device_id, create=True)
+    if rt is None or not isinstance(d.get("step"), str):
+        return jsonify(error="dữ liệu không hợp lệ"), 400
+    step = {"step": d["step"][:20], "ok": d.get("ok") if d.get("ok") in (True, False, None) else None,
+            "text": str(d.get("text", ""))[:500], "ts": time.time()}
+    done = None
+    with rt.lock:
+        fw = rt.firmware or {"ref": None, "steps": [], "ts": time.time()}
+        fw["steps"] = (fw["steps"] + [step])[-30:]
+        fw["state"] = "running"
+        if step["step"] == "restart":
+            fw["state"] = "ok"
+        elif step["step"] in ("rollback", "check") and step["ok"] is False:
+            fw["state"] = "failed"
+        rt.firmware = fw
+        if fw["state"] in ("ok", "failed"):
+            done = dict(fw)
+    if done:
+        con = get_db()
+        con.execute("INSERT INTO firmware_log(device_id, ts, ref, from_sha, status, log) VALUES (?, ?, ?, ?, ?, ?)",
+                    (device_id, now_iso(), done.get("ref"), None, done["state"], json.dumps(done["steps"])))
+        con.commit()
+    return jsonify(status="ok")
+
+
+@app.get("/api/firmware/<device_id>")
+def api_firmware(device_id):
+    info = next((d for d in devices() if d["id"] == device_id), None)
+    rt = get_rt(device_id)
+    job = None
+    if rt:
+        with rt.lock:
+            job = dict(rt.firmware) if rt.firmware else None
+    history = [dict(r) for r in get_db().execute(
+        "SELECT ts, ref, status, log FROM firmware_log WHERE device_id = ? ORDER BY id DESC LIMIT 10", (device_id,))]
+    for h in history:
+        h["log"] = json.loads(h["log"]) if h["log"] else []
+    return jsonify(version=(info or {}).get("info", {}).get("firmware"), online=bool(info and info["online"]),
+                   job=job, history=history)
 
 
 def distance_of(rt):
@@ -500,7 +759,7 @@ def devices():
     return out
 
 
-@app.get("/")
+@app.get("/classic")
 def page_index():
     dev, ids = pick_device()
     return render_template("index.html", device=dev, ids=ids, events=query_events(limit=SIDEBAR_EVENTS, device=dev))
@@ -538,6 +797,30 @@ def pct(v):
 @app.template_filter("hm")
 def hm(ts):
     return ts[11:19] if ts else ""
+
+
+# ---------------- giao diện React (web/ -> npm run build -> server/static/) ----------------
+STATIC = BASE / "static"
+
+
+@app.get("/")
+@app.get("/thung/<path:_p>")
+@app.get("/lich-su")
+@app.get("/lich-su/<path:_p>")
+@app.get("/thong-ke")
+@app.get("/cai-dat")
+@app.get("/cai-dat/<path:_p>")
+def page_spa(_p=None):
+    if not (STATIC / "index.html").exists():
+        return redirect("/classic")        # chưa build giao diện mới: dùng trang cũ
+    r = send_from_directory(STATIC, "index.html")
+    r.headers["Cache-Control"] = "no-cache"
+    return r
+
+
+@app.get("/assets/<path:p>")
+def spa_assets(p):
+    return send_from_directory(STATIC / "assets", p, max_age=31536000)     # tên file có mã băm: cache lâu
 
 
 if __name__ == "__main__":

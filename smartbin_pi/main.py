@@ -8,6 +8,7 @@
 import argparse
 import logging
 import logging.handlers
+import os
 import signal
 import sys
 import threading
@@ -48,6 +49,60 @@ def _keyboard_trigger(event):
         event.set()
 
 
+def selftest(cfg):
+    """Kiểm tra bản code mới chạy được trước khi chuyển hẳn sang (smartbin/firmware.py)."""
+    from smartbin import controller, decider, fill, remote, scale, servo, uploader  # noqa: F401
+    labels = ROOT / cfg["app"]["labels"]
+    classes = load_json(cfg["app"]["labels"])["classes"] if labels.exists() else \
+        sorted({c for b in cfg["bins"]["bins"] for c in b["classes"]})
+    Decider(cfg["bins"], classes)
+    validate_servo(cfg["hw"]["servo"], cfg["bins"]["bins"])
+    print("selftest OK")
+
+
+def start_fill(args, app, hw, ctl, servos, decider, fake_hx, uploader, log):
+    """Cảm biến độ đầy thùng (HC-SR04 thứ 2). Không có pins.fill_trig thì bỏ qua."""
+    fc = hw.get("fill")
+    if not fc or hw["pins"].get("fill_trig") is None:
+        return None
+    from smartbin.fill import FakeFillSensor, FillMonitor
+    fake = args.mock or args.bench
+    try:
+        if fake:
+            sensor = FakeFillSensor(fc)
+            b = decider.bins.get(fc["bin_id"])
+            orig = servos.dump
+
+            def dump(pan, tilt_dir):              # giả lập: thả vào thùng được giám sát thì rác cao thêm, nặng thêm
+                orig(pan, tilt_dir)
+                if b and (pan, tilt_dir) == (b["pan"], b["tilt_dir"]):
+                    sensor.drop()
+                    if fake_hx is not None:
+                        import random
+                        fake_hx.grams += random.choice([28, 35, 90, 120, 180, 260])
+            servos.dump = dump
+        else:
+            from smartbin.hardware import UltrasonicSensor
+            sensor = UltrasonicSensor(hw["pins"]["fill_trig"], hw["pins"]["fill_echo"], 1000)
+        mon = FillMonitor(sensor, fc, *((app["server_url"], app["api_key"], app["device_id"]) if uploader else ()),
+                          is_idle=lambda: ctl.state == "IDLE")
+        if fake:
+            r = mon.tracker.reset
+
+            def reset():                          # giả lập: bấm "Đã đổ thùng" thì thùng giả cũng trống, cân về 0
+                r()
+                sensor.empty()
+                if fake_hx is not None:
+                    fake_hx.grams = 0
+            mon.tracker.reset = reset
+        log.info("Cảm biến độ đầy thùng %s: TRIG GPIO%s, ECHO GPIO%s", fc["bin_id"], hw["pins"]["fill_trig"],
+                 hw["pins"]["fill_echo"])
+        return mon
+    except Exception as e:              # phụ: lỗi không được làm dừng thùng rác
+        log.error("Không mở được cảm biến độ đầy, chạy tiếp không có: %s", e)
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mock", action="store_true", help="giả lập cảm biến/servo/camera")
@@ -61,6 +116,8 @@ def main():
     ap.add_argument("--no-scale", action="store_true", help="không đọc cân load cell")
     ap.add_argument("--no-remote", action="store_true",
                     help="không báo siêu âm lên web / không nhận cấu hình, lệnh thử servo từ web")
+    ap.add_argument("--selftest", action="store_true",
+                    help="chỉ nạp cấu hình + import module rồi thoát (dùng khi cập nhật firmware từ xa)")
     ap.add_argument("--config", default="config")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
@@ -69,6 +126,8 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")   # in tiếng Việt trên console Windows
     cfg = load_config(args.config)
     app, hw = cfg["app"], cfg["hw"]
+    if args.selftest:
+        return selftest(cfg)
     setup_logging(ROOT, args.verbose)
     log = logging.getLogger("main")
 
@@ -145,17 +204,24 @@ def main():
         streamer = Streamer(app["server_url"], app["api_key"], app["device_id"], camera,
                             sc.get("fps", 5), sc.get("width", 480), sc.get("quality", 70))
 
-    scale = None
+    scale = hx = None
     if hw["pins"].get("hx711_dt") is not None and not args.no_scale:
         from smartbin.scale import FakeHx711, Hx711, Scale
         try:
             hx = FakeHx711() if fake_io else Hx711(hw["pins"]["hx711_dt"], hw["pins"]["hx711_sck"])
-            scale = Scale(hx, *((app["server_url"], app["api_key"], app["device_id"]) if uploader else ()))
+            scale = Scale(hx, *((app["server_url"], app["api_key"], app["device_id"]) if uploader else ()),
+                          filt=hw.get("scale_filter"))
             log.info("Cân HX711: DT GPIO%s, SCK GPIO%s", hw["pins"]["hx711_dt"], hw["pins"]["hx711_sck"])
         except SystemExit as e:          # cân là phụ: lỗi cân không được làm dừng thùng rác
             log.error("Không mở được cân, chạy tiếp không có cân: %s", e)
 
     ctl = Controller(app, hw, sensor, camera, clf, decider, servos, ind, uploader, ROOT, door)
+    fill = start_fill(args, app, hw, ctl, servos, decider, hx if fake_io else None, uploader, log)
+    if uploader:
+        from smartbin import firmware
+        from smartbin.firmware_report import FirmwareReporter
+        reporter = FirmwareReporter(app["server_url"], app["api_key"], app["device_id"])
+        ctl.on_update = lambda c: firmware.update(c.get("ref"), reporter.report)
     if args.show_distance:
         ctl.distance_log_s = hw["poll_ms"] / 1000
     remote = None
@@ -168,18 +234,26 @@ def main():
     if (args.keyboard or args.bench) and not args.mock:   # --mock đã dùng Enter để đặt/lấy vật
         threading.Thread(target=_keyboard_trigger, args=(ctl.manual,), daemon=True, name="keys").start()
     signal.signal(signal.SIGTERM, _on_sigterm)
+    from smartbin.firmware import RestartRequested
+    restart = False
     try:
         ctl.run()
     except KeyboardInterrupt:
         log.info("Dừng.")
+    except RestartRequested:
+        log.info("Cập nhật firmware xong, khởi động lại chương trình")
+        restart = True
     finally:
         # servo đóng trước: về vị trí nghỉ rồi ngắt xung
-        for x in (servos, remote, streamer, scale, uploader, camera, ind, door, sensor):
+        for x in (servos, remote, streamer, scale, fill, uploader, camera, ind, door, sensor):
             if x:
                 try:
                     x.close()
                 except Exception:       # một thiết bị lỗi khi đóng không được làm bỏ qua các thiết bị còn lại
                     log.exception("Lỗi khi đóng %s", type(x).__name__)
+    if restart:
+        logging.shutdown()
+        os.execv(sys.executable, [sys.executable, *sys.argv])     # cùng PID: systemd vẫn coi là đang chạy
 
 
 if __name__ == "__main__":
