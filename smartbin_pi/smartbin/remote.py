@@ -39,7 +39,6 @@ BASE_FIELDS = [
     ("Servo: chuyển động", "servo.update_hz", "Tần số cập nhật (Hz)", _num(10, 200, 1, True)),
     ("Servo: chuyển động", "servo.settle_s", "Chờ sau khi xoay ngang (s)", _num(0, 5, 0.05)),
     ("Servo: chuyển động", "servo.hold_s", "Giữ khay nghiêng (s)", _num(0, 5, 0.05)),
-    ("Servo: chuyển động", "servo.home_wait_s", "Về nghỉ: chờ giữa 2 servo (s)", _num(0, 5, 0.05)),
     ("Servo: góc", "servo.pan_rest", "Ngang: góc nghỉ (°)", _num(0, 180, 0.5)),
     ("Servo: góc", "servo.tilt_rest", "Dọc: góc nghỉ (°)", _num(0, 180, 0.5)),
     ("Servo: góc", "servo.tilt_delta", "Dọc: biên độ lật (°)", _num(0, 90, 0.5)),

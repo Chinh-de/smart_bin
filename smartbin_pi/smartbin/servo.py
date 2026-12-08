@@ -8,8 +8,7 @@ rồi reboot (GPIO12 = kênh 0, GPIO13 = kênh 1). Đổi sang chân khác thì 
 Logic điều khiển giống hệt tools/servo_test.py (bản đã test chạy ổn trên Pi):
 - khởi động: đặt thẳng từng servo về vị trí nghỉ (lần lượt, chờ 1.2 s mỗi cái), rồi chạy 1 chu trình
   xoay + lật vào 1 thùng và về nghỉ bằng đường quay mượt như lúc chạy thật, rồi ngắt xung;
-- thả rác: xoay ngang -> chờ settle_s -> lật dọc -> chờ hold_s -> về nghỉ -> về nghỉ lần 2 (kiểu reset);
-- về nghỉ: mỗi servo tới nơi thì chờ home_wait_s rồi ngắt xung, mới tới servo kia;
+- thả rác: xoay ngang -> chờ settle_s -> lật dọc -> chờ hold_s -> về nghỉ;
 - về nghỉ: dọc về ngang trước, rồi mới xoay ngang về giữa, ngắt xung (không cho Ctrl+C cắt ngang);
 - quay mượt từng servo một theo cơ chế ServoEaser (todbot, xem tools/servo_lab/easer.py): mỗi lần quay
   tới góc trong ĐÚNG pan_ms / tilt_ms (không theo tốc độ), góc = easing(t, đầu, quãng, thời gian) kiểu
@@ -250,8 +249,8 @@ def validate(servo, bins):
         raise SystemExit(f"pan_ms, tilt_ms phải trong {lo}..{hi}")
     if not 10 <= servo["update_hz"] <= 200:
         raise SystemExit("update_hz phải trong 10..200")
-    if servo["settle_s"] < 0 or servo["hold_s"] < 0 or servo.get("home_wait_s", 0) < 0:
-        raise SystemExit("settle_s, hold_s, home_wait_s phải >= 0")
+    if servo["settle_s"] < 0 or servo["hold_s"] < 0:
+        raise SystemExit("settle_s, hold_s phải >= 0")
     if any(servo.get(k, 0) not in (-1, 0, 1) for k in APPROACH_KEYS):
         raise SystemExit("pan_approach, tilt_approach phải là 0 (tắt), 1 (về nghỉ từ góc nhỏ) hoặc -1 (từ góc lớn)")
     if not 0 <= servo.get("approach_deg", 0) <= 45:
@@ -384,7 +383,7 @@ class PanTilt:
         with ignore_sigint():
             for name in ("tilt", "pan"):
                 self._go_rest(name, reseat)
-                time.sleep(self.cfg.get("home_wait_s", ARRIVE_S))   # chờ tới hẳn, tách 2 servo ra
+                time.sleep(ARRIVE_S)
                 self.pwm.off(name)      # tới nơi là ngắt xung ngay: giữ xung ở góc nghỉ thì servo lật săn quanh đích, khay rung
 
     def dump(self, pan, tilt_dir):
@@ -397,8 +396,6 @@ class PanTilt:
             time.sleep(self.cfg["hold_s"])
         finally:
             self.home()
-            # thêm 1 lượt về nghỉ kiểu reset (lùi ra rồi quay mượt về) cho khay về đúng chỗ
-            self.home(reseat=True)
 
     def close(self):
         try:
