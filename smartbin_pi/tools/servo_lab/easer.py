@@ -26,10 +26,10 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from smartbin.servo import SysfsPwm  # noqa: E402
+from smartbin.servo import SoftPwm  # noqa: E402
 
-# GPIO12/13 đã bị overlay pwm-2chan giữ (PWM phần cứng) nên gpiozero không claim được
-# ("xGpioHandleRequest: Invalid argument"). Dùng /sys/class/pwm giống smartbin/servo.py.
+# Dùng chung lớp PWM phần mềm (lgpio tx_servo) với smartbin/servo.py.
+# (không dùng PWM phần cứng / dtoverlay nữa)
 MIN_US, MAX_US = 500, 2500
 
 FRAME = 0.02            # frameTime 20 ms
@@ -124,7 +124,7 @@ def run(easers):
 
 
 class HwServo:
-    """Giống AngularServo (0..180°, 500..2500 µs) nhưng chạy trên kênh PWM phần cứng."""
+    """Giống AngularServo (0..180°, 500..2500 µs) nhưng chạy bằng PWM phần mềm của lgpio."""
 
     def __init__(self, pwm, name):
         self.pwm, self.name = pwm, name
@@ -146,7 +146,7 @@ class HwServo:
 
 
 pins = [int(a) for a in sys.argv[1:]] or [12]
-pwm = SysfsPwm({f"s{i}": p for i, p in enumerate(pins)})
+pwm = SoftPwm({f"s{i}": p for i, p in enumerate(pins)})
 servos = [HwServo(pwm, f"s{i}") for i in range(len(pins))]
 for s in servos:
     s.angle = REST

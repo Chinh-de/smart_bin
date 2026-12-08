@@ -49,8 +49,8 @@ Code server giống nhau cho cả 3; chỉ đổi địa chỉ trong `config`.
 |---|---|---|
 | HC-SR04 TRIG | GPIO23 | |
 | HC-SR04 ECHO | GPIO24 | **Qua cầu chia áp 1 kΩ / 2 kΩ** (ECHO ra 5 V, GPIO Pi chịu 3,3 V) |
-| Servo máng (MG996R) | GPIO12 | PWM phần cứng |
-| Servo khay (MG996R) | GPIO13 | PWM phần cứng |
+| Servo máng (MG996R) | GPIO12 | PWM phần mềm (lgpio) |
+| Servo khay (MG996R) | GPIO13 | PWM phần mềm (lgpio) |
 | LED chiếu sáng buồng chụp | GPIO27 | Qua MOSFET/relay |
 | LED xanh (OK) | GPIO5 | |
 | LED đỏ (từ chối / lỗi) | GPIO6 | |

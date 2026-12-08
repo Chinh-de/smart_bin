@@ -1,6 +1,6 @@
 """Thùng rác phân loại 4 ngăn — chương trình chính trên Raspberry Pi.
 
-    python main.py                      # chạy thật (webcam USB + HC-SR04 + 2 servo PWM phần cứng)
+    python main.py                      # chạy thật (webcam USB + HC-SR04 + 2 servo PWM phần mềm (lgpio))
     python main.py --keyboard           # như trên, thêm Enter = kích hoạt nhận diện
     python main.py --bench              # chỉ webcam + model, không cần GPIO
     python main.py --mock --images DIR  # giả lập trên laptop: Enter = đặt/lấy vật, ảnh lấy từ DIR

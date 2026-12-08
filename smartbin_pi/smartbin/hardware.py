@@ -1,5 +1,5 @@
 """Cảm biến HC-SR04, đèn buồng chụp, LED, còi, công tắc cửa trên Raspberry Pi (gpiozero).
-Servo không ở đây: dùng PWM phần cứng qua smartbin/servo.py."""
+Servo không ở đây: dùng PWM phần mềm (lgpio) qua smartbin/servo.py."""
 import logging
 import statistics
 import threading

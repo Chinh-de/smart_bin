@@ -1,9 +1,8 @@
 """Cụm thả rác 2 servo: A ngang (pan, xoay khay sang 45°/135°) + B dọc (tilt, lật khay đổ rác).
 
-Xung servo do bộ PWM phần cứng của chip tạo (không rung như PWM phần mềm), điều khiển qua
-/sys/class/pwm, không cần thư viện hay daemon. Bật một lần: thêm vào /boot/firmware/config.txt
-    dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
-rồi reboot (GPIO12 = kênh 0, GPIO13 = kênh 1). Đổi sang chân khác thì dùng 18/19, xem PIN_TO_PWM_CHANNEL.
+Xung servo là PWM phần mềm của lgpio (tx_servo, 50 Hz) trên chân GPIO bất kỳ: KHÔNG dùng PWM phần cứng,
+không cần dtoverlay=pwm-2chan (overlay đó làm Pi không boot được). Nếu config.txt còn dòng dtoverlay=pwm...
+thì xoá đi rồi reboot, không thì GPIO12/13 bị kernel giữ và lgpio không claim được.
 
 Logic điều khiển giống hệt tools/servo_test.py (bản đã test chạy ổn trên Pi):
 - khởi động: đặt thẳng từng servo về vị trí nghỉ (lần lượt, chờ 1.2 s mỗi cái), rồi chạy 1 chu trình
@@ -18,7 +17,6 @@ import signal
 import threading
 import time
 from contextlib import contextmanager
-from pathlib import Path
 
 MIN_ANGLE, MAX_ANGLE = 0, 180
 STARTUP_WAIT_S = 1.2       # chưa biết servo đang ở đâu: chờ đủ thời gian quay tối đa rồi mới ngắt xung
@@ -27,11 +25,6 @@ RESEAT_HOLD_S = 0.5        # về nghỉ lại: giữ xung ở góc nghỉ cho s
 RESEAT_DEG = 20            # về nghỉ lại: lùi ra bấy nhiêu độ rồi quay mượt về, giống đường về của chu trình thả rác
 APPROACH_KEYS = ("pan_approach", "tilt_approach")
 
-PWM_ROOT = Path("/sys/class/pwm")
-PWM_PERIOD_NS = 20_000_000  # 50 Hz
-PIN_TO_PWM_CHANNEL = {12: 0, 13: 1, 18: 0, 19: 1}  # chân có PWM phần cứng -> kênh
-OVERLAY_HINT = ("thêm vào /boot/firmware/config.txt rồi reboot:\n"
-                "    dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4")
 SERVO_KEYS = ("min_pulse_ms", "max_pulse_ms", "pan_rest", "tilt_rest", "tilt_delta", "tilt_sign",
               "pan_ms", "tilt_ms", "update_hz", "settle_s", "hold_s")
 MOVE_MS_RANGE = (50, 10000)
@@ -139,85 +132,78 @@ class FakePwm:
         pass
 
 
-class SysfsPwm:
-    """PWM phần cứng qua /sys/class/pwm (kernel overlay pwm-2chan), chu kỳ 20 ms."""
+class SoftPwm:
+    """PWM phần mềm qua lgpio (tx_servo), chu kỳ 20 ms, chân GPIO bất kỳ, không cần dtoverlay.
+
+    Xung do luồng nền của lgpio tạo nên có thể lệch vài µs (servo hơi rung khi đang giữ xung); PanTilt luôn ngắt
+    xung lúc đứng yên nên chỉ ảnh hưởng lúc đang quay."""
 
     def __init__(self, pins, chip=None):
-        self.chip_dir = self._find_chip(chip)
-        self.dirs, self.on = {}, set()
-        channels = {}
-        for name, pin in pins.items():
-            if pin not in PIN_TO_PWM_CHANNEL:
-                raise SystemExit(f"GPIO{pin} không có PWM phần cứng (dùng GPIO 12, 13, 18 hoặc 19)")
-            channels[name] = PIN_TO_PWM_CHANNEL[pin]
-        if len(set(channels.values())) != len(channels):
-            raise SystemExit("hai servo trùng kênh PWM phần cứng, dùng GPIO12 + GPIO13 (hoặc 18 + 19)")
-        for name, ch in channels.items():
-            self.dirs[name] = self._open(ch)
+        try:
+            import lgpio
+        except ImportError:
+            raise SystemExit("thiếu lgpio: sudo apt install python3-lgpio (venv tạo bằng --system-site-packages)")
+        self.lg = lgpio
+        self.h = self._open_chip(chip)
+        self.pins, self.on = {}, set()
+        if len(set(pins.values())) != len(pins):
+            raise SystemExit("hai servo trùng chân GPIO")
+        try:
+            for name, pin in pins.items():
+                try:
+                    lgpio.gpio_claim_output(self.h, pin, 0)
+                except lgpio.error as e:
+                    raise SystemExit(f"không giữ được GPIO{pin} cho servo ({e}). Chân đang bị chương trình khác "
+                                     f"giữ (main.py / servo_test.py) hoặc còn dòng dtoverlay=pwm... trong "
+                                     f"/boot/firmware/config.txt (xoá dòng đó rồi reboot)")
+                self.pins[name] = pin
+        except SystemExit:
+            self.close()
+            raise
 
-    @staticmethod
-    def _find_chip(chip):
-        if chip is not None:
-            d = PWM_ROOT / f"pwmchip{chip}"
-            if not d.is_dir():
-                raise SystemExit(f"không thấy {d}")
-            return d
-        for d in sorted(PWM_ROOT.glob("pwmchip*")):
+    def _open_chip(self, chip):
+        lg = self.lg
+        # Pi 4 (và Pi 5 kernel mới): gpiochip0; Pi 5 kernel cũ: gpiochip4
+        for n in ([chip] if chip is not None else [0, 4]):
             try:
-                if int((d / "npwm").read_text()) >= 2:
-                    return d
-            except (OSError, ValueError):
+                h = lg.gpiochip_open(n)
+            except lg.error:
                 continue
-        raise SystemExit("chưa bật PWM phần cứng, " + OVERLAY_HINT)
-
-    @staticmethod
-    def _write(path, value):
-        # ngay sau export, udev cần chút thời gian mới cấp quyền ghi cho file
-        for attempt in range(20):
+            if chip is not None:
+                return h
             try:
-                path.write_text(str(value))
-                return
-            except PermissionError:
-                if attempt == 19:
-                    raise SystemExit(f"không ghi được {path}: thêm user vào nhóm gpio "
-                                     f"(sudo usermod -aG gpio $USER, đăng nhập lại) hoặc chạy bằng sudo")
-                time.sleep(0.05)
-            except OSError as e:
-                raise SystemExit(f"PWM sysfs lỗi khi ghi {path}: {e}")
-
-    def _open(self, channel):
-        d = self.chip_dir / f"pwm{channel}"
-        if not d.is_dir():
-            self._write(self.chip_dir / "export", channel)
-            for _ in range(20):
-                if d.is_dir():
-                    break
-                time.sleep(0.05)
-            else:
-                raise SystemExit(f"export kênh PWM {channel} thất bại ({d} không xuất hiện)")
-        # đưa về trạng thái an toàn trước khi đặt lại chu kỳ (period không được nhỏ hơn duty cũ)
-        self._write(d / "enable", 0)
-        self._write(d / "duty_cycle", 0)
-        self._write(d / "period", PWM_PERIOD_NS)
-        return d
+                label = lg.gpio_get_chip_info(h)[3]
+            except lg.error:
+                label = ""
+            if label.startswith("pinctrl-"):
+                return h
+            lg.gpiochip_close(h)
+        raise SystemExit(f"không mở được /dev/gpiochip{'' if chip is None else chip} của Pi: thêm user vào nhóm "
+                         f"gpio (sudo usermod -aG gpio $USER, đăng nhập lại) hoặc chạy bằng sudo")
 
     def set_pulse_us(self, name, us):
         if not 500 <= us <= 2500:
             raise ValueError(f"xung {us} µs ngoài 500..2500")
-        d = self.dirs[name]
-        self._write(d / "duty_cycle", int(us * 1000))
-        if name not in self.on:
-            self._write(d / "enable", 1)
-            self.on.add(name)
+        self.lg.tx_servo(self.h, self.pins[name], int(us), 50)
+        self.on.add(name)
 
     def off(self, name):
         if name in self.on:
-            self._write(self.dirs[name] / "enable", 0)
+            self.lg.tx_servo(self.h, self.pins[name], 0)
             self.on.discard(name)
 
     def close(self):
+        if self.h is None:
+            return
         for name in list(self.on):
             self.off(name)
+        for pin in self.pins.values():
+            try:
+                self.lg.gpio_free(self.h, pin)
+            except self.lg.error:
+                pass
+        self.lg.gpiochip_close(self.h)
+        self.h = None
 
 
 @contextmanager
@@ -275,14 +261,14 @@ def tilt_angle(servo, direction):
 
 
 class PanTilt:
-    """Hai servo qua PWM phần cứng, mỗi servo quay mượt (ServoEaser) để không giật, không quá nhanh.
+    """Hai servo qua PWM phần mềm (lgpio), mỗi servo quay mượt (ServoEaser) để không giật, không quá nhanh.
 
     servo: mục "servo" của hardware.json (dict dùng chung, đổi giá trị lúc chạy được: web /config sửa thẳng
     vào dict này, lần quay sau dùng giá trị mới)."""
 
     def __init__(self, pins, servo, mock=False):
         self.pins = {"pan": pins["servo_pan"], "tilt": pins["servo_tilt"]}
-        self.pwm = FakePwm(self.pins) if mock else SysfsPwm(self.pins, servo.get("pwm_chip"))
+        self.pwm = FakePwm(self.pins) if mock else SoftPwm(self.pins, servo.get("gpio_chip"))
         self.cfg = servo
         self.pos = {}           # góc hiện tại (theo lệnh gần nhất)
         self.on_moved = None    # callback(name, angle) sau mỗi lần quay xong (giả lập dùng)

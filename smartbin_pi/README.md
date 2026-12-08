@@ -16,7 +16,7 @@ smartbin_pi/
 ├── main.py                 # chương trình điều khiển thùng rác
 ├── config/                 # app.json, hardware.json (chân GPIO, góc, thời gian), bins.json (lớp → thùng)
 ├── models/                 # chép model_int8.tflite + labels.json từ Kaggle vào đây
-├── smartbin/               # classifier, decider, camera, servo (2 servo PWM phần cứng), hardware (siêu âm, đèn, LED, còi, cửa), controller, uploader, mock
+├── smartbin/               # classifier, decider, camera, servo (2 servo PWM phần mềm (lgpio)), hardware (siêu âm, đèn, LED, còi, cửa), controller, uploader, mock
 ├── tools/                  # test_image.py, calibrate.py, servo_test.py, loadcell_test.py
 ├── server/                 # web server Flask + SQLite
 └── systemd/                # tự khởi động khi bật nguồn
@@ -29,8 +29,8 @@ smartbin_pi/
 | HC-SR04 VCC / GND | 5V / GND |
 | HC-SR04 TRIG | GPIO23 |
 | HC-SR04 ECHO | GPIO24 **qua cầu chia áp**: ECHO → 1 kΩ → GPIO24 → 2 kΩ → GND |
-| Servo A, xoay ngang (tín hiệu) | GPIO12 (PWM0 phần cứng) |
-| Servo B, lật khay (tín hiệu) | GPIO13 (PWM1 phần cứng) |
+| Servo A, xoay ngang (tín hiệu) | GPIO12 |
+| Servo B, lật khay (tín hiệu) | GPIO13 |
 | Đèn LED trần buồng chụp (qua 2N2222) | GPIO27 |
 | LED xanh / LED đỏ (qua điện trở 330 Ω) | GPIO5 / GPIO6 |
 | Buzzer | GPIO26 |
@@ -77,11 +77,10 @@ Chép từ output Kaggle vào `models/`: `model_int8.tflite`, `labels.json` (và
 
 `loadcell_test.py`: gõ `t` khi cân trống (tare), đặt vật đã biết khối lượng rồi `c <gram>` (vd `c 500`), sau đó `w`/`r` để đọc gram, `n` để xem độ nhiễu. Số đọc âm khi đặt vật thì đảo dây A+ ↔ A−. Màu dây load cell mỗi hãng một kiểu; nếu `t`/`c` báo chênh lệch ≈ 0 thì kiểm tra lại E+/E−/A+/A−.
 
-`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `easing` (`linear`/`quad`/`cubic`/`sine`), `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `update_hz`, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo dùng PWM phần cứng (xung ổn định, không rung) nên cần bật overlay một lần: thêm dòng sau vào `/boot/firmware/config.txt` rồi `sudo reboot` (GPIO12 = kênh 0, GPIO13 = kênh 1):
-
-```
-dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
-```
+`servo_test.py` dùng chung cấu hình với `main.py`: mục `servo` trong `config/hardware.json` (`pan_rest`, `tilt_rest`, `tilt_delta`, `tilt_sign` đảo chiều dọc, `easing` (`linear`/`quad`/`cubic`/`sine`), `pan_ms`/`tilt_ms` thời gian mỗi lần xoay ngang/lật dọc, `update_hz`, `settle_s`, `hold_s`) và `pan`/`tilt_dir` của từng thùng trong `config/bins.json`. Servo dùng PWM phần mềm của lgpio (`tx_servo`, 50 Hz) trên GPIO12/13, **không dùng PWM phần cứng, không cần dtoverlay**
+(overlay `pwm-2chan` làm Pi không boot được). Nếu `/boot/firmware/config.txt` còn dòng `dtoverlay=pwm-2chan,...` thì xoá
+dòng đó rồi `sudo reboot`, không thì kernel giữ GPIO12/13 và chương trình báo không giữ được chân servo. Đổi sang chân khác
+thì sửa `pins.servo_pan` / `pins.servo_tilt` trong `config/hardware.json` (chân nào cũng được).
 
 Chuyển động servo theo cơ chế ServoEaser (thử nghiệm ở `tools/servo_lab/easer.py`): mỗi lần quay tới góc trong đúng
 `pan_ms`/`tilt_ms` (không theo tốc độ), góc theo hàm easing kiểu Robert Penner, mặc định `cubic` (easeInOutCubic).
@@ -91,7 +90,7 @@ của servo: chỗ dừng phụ thuộc chiều đi tới. Đặt `pan_approach`
 `-1` = từ phía góc lớn (vd thả thùng 135° rồi về thì đúng), `1` = từ phía góc nhỏ (thùng 45° về đúng), `0` = tắt.
 Đang ở phía kia thì servo quay vượt góc nghỉ `approach_deg` độ (mặc định 8) rồi mới quay về. Chỉnh được ở trang **Cấu hình**.
 
-Kiểm tra: `ls /sys/class/pwm/` phải thấy `pwmchip0`. Nếu báo không ghi được `/sys/class/pwm`, chạy `sudo usermod -aG gpio $USER` rồi đăng nhập lại (hoặc chạy bằng `sudo`). Không chạy `servo_test.py` cùng lúc với `main.py`.
+Nếu báo không mở được `/dev/gpiochip0`, chạy `sudo usermod -aG gpio $USER` rồi đăng nhập lại (hoặc chạy bằng `sudo`). Không chạy `servo_test.py` cùng lúc với `main.py`.
 
 Với `calibrate.py`:
 Cảm biến độ đầy thùng: `f` in liên tục khoảng cách + % để chỉnh góc gắn (lúc thùng trống phải đo ra đáy thùng ổn định,
