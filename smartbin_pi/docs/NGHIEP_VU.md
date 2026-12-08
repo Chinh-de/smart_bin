@@ -22,12 +22,13 @@ Giá trị chính, xếp theo mức quan trọng khi demo / chấm:
 | Tác nhân | Là ai | Cần gì | Dùng ở đâu |
 |---|---|---|---|
 | **Người bỏ rác** | Bất kỳ ai | Đặt rác lên khay, biết rác đã vào thùng nào, biết khi bị từ chối / lỗi | Tại máy: đèn LED, còi (không dùng web) |
-| **Người vận hành** | Lao công, nhóm em | Biết thùng nào sắp đầy, đổ thùng, xử lý kẹt khay, thử servo, hiệu chuẩn cân/cảm biến | Web trên điện thoại, tại chỗ |
-| **Người quản lý** | Giảng viên, ban quản lý | Thống kê lượng rác, loại rác, độ chính xác, xu hướng theo ngày | Web trên laptop, xem báo cáo |
-| **Kỹ thuật / dev** | Nhóm em | Cập nhật firmware, xem log, đổi cấu hình, quay lại bản cũ khi lỗi | Web trang Thiết bị / Firmware |
+| **Người dùng** (chủ sản phẩm) | Người mua / sở hữu thùng | **Giám sát qua web**: thùng sắp đầy chưa, hôm nay bỏ bao nhiêu rác, loại gì, máy có đang chạy không; báo "Sai loại"; bấm "Đã đổ thùng" | Web, điện thoại hoặc laptop |
+| **Kỹ thuật** (nhóm em) | Người làm / bảo trì máy | Cấu hình, thử servo, hiệu chuẩn, cập nhật firmware, xem log | Khu **Kỹ thuật** trên web, cần nhập mã |
 | **Hệ thống** | Pi (`main.py`) | Gửi sự kiện, số đo, nhận lệnh | API |
 
-Trong demo, 1 người đóng nhiều vai, nhưng tách vai giúp quyết định **trang nào cho ai** và **ai được bấm gì**.
+Web thiết kế cho **Người dùng**: chỉ xem và vài thao tác an toàn (đổ thùng, báo sai loại). Mọi thao tác có thể
+làm hỏng máy (servo, hiệu chuẩn, cấu hình, firmware) gom vào khu **Kỹ thuật** riêng, ẩn khỏi menu chính,
+mở bằng mã. Người dùng không cần hiểu servo hay siêu âm để dùng web.
 
 ## 3. Quy trình nghiệp vụ
 
@@ -51,13 +52,13 @@ Kết quả mỗi lượt (`events.result`): **BIN** (đã vào thùng), **REJEC
 đo định kỳ (servo đứng yên) ─> lọc ─> % đầy ─> mức: Bình thường / Sắp đầy / Đầy
                                                    │
                      Sắp đầy (≥ 80 %) -> cảnh báo trên web (badge vàng)
-                     Đầy (≥ 95 %)     -> cảnh báo đỏ; tuỳ chọn: thùng này không nhận rác
-                                         (rác thuộc thùng này -> từ chối, báo "thùng đầy")
+                     Đầy (≥ 95 %)     -> cảnh báo đỏ, vẫn nhận rác
+                                         (tuỳ chọn trong Kỹ thuật: từ chối rác thuộc thùng này)
 ```
 
 ### 3.3 Đổ thùng (mới)
 
-Người vận hành đổ rác -> bấm **"Đã đổ thùng"** trên web (hoặc hệ thống tự nhận: % đầy tụt từ > 50 % xuống
+Người dùng đổ rác -> bấm **"Đã đổ thùng"** trên web (hoặc hệ thống tự nhận: % đầy tụt từ > 50 % xuống
 < 10 % và giữ ổn định 30 s) -> ghi một **lượt đổ** gồm: thời điểm, khối lượng tích luỹ từ lần đổ trước,
 số lượt rác, % đầy lúc đổ. Kg tích luỹ và số lượt của thùng về 0.
 
@@ -99,7 +100,7 @@ trống và lúc rác tới vạch đầy -> `empty_cm`, `full_cm`. Mỗi lần 
 
 **Vận hành / quyền:**
 - R14. Lệnh servo, hiệu chuẩn, cập nhật firmware chỉ chạy khi máy rảnh; lệnh quá cũ (> `COMMAND_MAX_AGE_S`) bị bỏ.
-- R15. Thao tác thay đổi máy cần API key; trang xem số liệu có thể mở công khai (chế độ trình chiếu).
+- R15. Xem số liệu, "Đã đổ thùng", "Sai loại": không cần mã. Thao tác thay đổi máy (khu Kỹ thuật) cần API key.
 - R16. Cập nhật firmware không được ghi đè cấu hình riêng của máy (`app.json`, `local.json`, `loadcell.json`).
 
 ## 5. Dữ liệu
@@ -113,6 +114,7 @@ Thêm:
 | `fill_samples` | device_id, bin_id, ts, distance_cm, fill_pct | Biểu đồ % đầy (gộp 1 mẫu/phút, giữ 30 ngày) |
 | `bin_empties` | device_id, bin_id, ts, weight_g, items, fill_pct_before, by (người/tự động) | Lượt đổ thùng, kg mỗi lượt đổ |
 | `calibrations` | device_id, kind (scale/tray/fill), ts, values JSON | Biết số liệu đổi do hiệu chuẩn |
+| `events` (thêm cột) | corrected_class, corrected_at | Nút "Sai loại", tỷ lệ đúng thực tế |
 | `firmware_log` | device_id, ts, from_ref, to_ref, status, log | Lịch sử cập nhật, quay lại |
 
 Khối lượng mỗi thùng **không đo trực tiếp** (cân nằm ở khay, không ở thùng) mà **cộng dồn từ sự kiện**
@@ -124,12 +126,12 @@ Khối lượng mỗi thùng **không đo trực tiếp** (cân nằm ở khay, 
 | Chỉ số | Công thức | Ai xem |
 |---|---|---|
 | Lượt / kg hôm nay | đếm / cộng `events` BIN hôm nay | Mọi người (trang chủ) |
-| % đầy thùng giám sát, dự kiến đầy | % hiện tại; tốc độ tăng % / giờ 24 h gần nhất -> "đầy sau ~x giờ" | Vận hành |
-| Tỷ lệ không chắc | `uncertain` / tổng | Quản lý, dev (đánh giá model) |
-| Tỷ lệ lỗi kẹt / từ chối | ERROR, REJECT / tổng | Vận hành, dev |
-| Phân bố theo loại rác, theo giờ | group by `top_class`, giờ | Quản lý |
+| % đầy thùng giám sát, dự kiến đầy | % hiện tại; tốc độ tăng % / giờ 24 h gần nhất -> "đầy sau ~x giờ" | Người dùng |
+| Tỷ lệ không chắc | `uncertain` / tổng | Kỹ thuật (đánh giá model) |
+| Tỷ lệ lỗi kẹt / từ chối | ERROR, REJECT / tổng | Người dùng, Kỹ thuật |
+| Phân bố theo loại rác, theo giờ | group by `top_class`, giờ | Người dùng |
 | Thời gian xử lý trung bình | `total_ms`, `inference_ms` | Dev |
-| Kg mỗi lượt đổ, khoảng cách giữa 2 lần đổ | `bin_empties` | Quản lý (lên lịch đổ rác) |
+| Kg mỗi lượt đổ, khoảng cách giữa 2 lần đổ | `bin_empties` | Người dùng (lên lịch đổ rác) |
 | Máy online, phiên bản firmware | heartbeat | Dev |
 
 **Độ chính xác thật** chưa đo được vì không biết nhãn đúng. Thêm nút **"Sai loại"** ở chi tiết sự kiện
@@ -142,7 +144,7 @@ Khối lượng mỗi thùng **không đo trực tiếp** (cân nằm ở khay, 
 | Pi mất mạng | Sự kiện xếp hàng trên Pi, gửi lại khi có mạng (`uploader.py` đã làm) | Banner "Mất kết nối từ hh:mm", số liệu xám |
 | Siêu âm khay lỗi (như hiện tại) | Không kích hoạt nhận diện; vẫn cho kích hoạt bằng nút/phím | Thẻ cảm biến đỏ "Không đo được", gợi ý kiểm tra dây |
 | Siêu âm thùng lỗi | % đầy "Không rõ", không chặn bỏ rác | Badge xám |
-| Thùng đầy | Tuỳ chọn: từ chối rác thuộc thùng đó, báo LED | Đỏ, nút "Đã đổ thùng" |
+| Thùng đầy | Vẫn thả, báo LED (tuỳ chọn từ chối trong Kỹ thuật) | Đỏ, nút "Đã đổ thùng" |
 | Khay kẹt | Lật lại 1 lần, rồi LỖI KẸT, chờ người lấy | Cảnh báo đỏ + ảnh lúc kẹt |
 | Cân chưa hiệu chuẩn / lỗi | Sự kiện ghi `weight_g = NULL` | "Chưa hiệu chuẩn" + link tới hiệu chuẩn |
 | Cập nhật firmware lỗi | Quay về bản cũ | Báo bước lỗi + log |
@@ -156,11 +158,18 @@ Khối lượng mỗi thùng **không đo trực tiếp** (cân nằm ở khay, 
 - Kg từng thùng là ước tính từ cân khay (mục 5).
 - Một thiết bị (`smartbin-01`); dữ liệu và API vẫn giữ `device_id` để mở rộng nhiều máy.
 
-## 9. Câu hỏi cần chốt
+## 9. Đã chốt
 
-1. Thùng đầy thì **từ chối** rác thuộc thùng đó hay **vẫn thả** (chỉ cảnh báo)? Đề xuất: vẫn thả + cảnh báo
-   (demo không bị kẹt), tuỳ chọn bật từ chối.
-2. Thùng nào gắn cảm biến độ đầy? (cấu hình `fill.bin_id`, chọn lúc lắp)
-3. Trang xem số liệu có cần đăng nhập không? Đề xuất: xem tự do, thao tác cần mã (API key) nhập 1 lần.
-4. Có làm nút "Sai loại" để đo độ chính xác thực tế không? Đề xuất: có, chi phí nhỏ, rất có giá trị khi báo cáo.
-5. Giữ dữ liệu bao lâu? Đề xuất: sự kiện giữ hết, `fill_samples` 30 ngày.
+1. **Thùng đầy: vẫn thả, chỉ cảnh báo** (badge đỏ + LED), không từ chối rác -> demo không bị dừng.
+   Thêm tuỳ chọn trong Kỹ thuật để bật từ chối nếu cần.
+2. **Nút "Sai loại"** ở chi tiết sự kiện: người dùng chọn lớp đúng -> lưu `events.corrected_class`, `corrected_at`.
+   Dùng cho: tỷ lệ đúng thực tế (trang Thống kê), danh sách ảnh bị sai để huấn luyện lại model.
+3. **Người dùng chỉ giám sát qua web**, không đăng nhập; khu Kỹ thuật cần mã (API key) nhập 1 lần, nhớ trên trình duyệt.
+4. Thùng gắn cảm biến độ đầy: chọn lúc lắp (`fill.bin_id`). Giữ dữ liệu: sự kiện giữ hết, `fill_samples` 30 ngày.
+
+### Thông tin trang theo vai
+
+| Khu | Trang | Cho ai |
+|---|---|---|
+| Chính | Tổng quan, Thùng, Lịch sử (có nút Sai loại), Thống kê | Người dùng |
+| Kỹ thuật (mã) | Thiết bị (cấu hình, thử servo, hiệu chuẩn), Firmware, Log | Kỹ thuật |
