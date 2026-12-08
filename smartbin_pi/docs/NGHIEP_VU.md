@@ -130,9 +130,9 @@ Khối lượng mỗi thùng **không đo trực tiếp** (cân nằm ở khay, 
 | Tỷ lệ không chắc | `uncertain` / tổng | Kỹ thuật (đánh giá model) |
 | Tỷ lệ lỗi kẹt / từ chối | ERROR, REJECT / tổng | Người dùng, Kỹ thuật |
 | Phân bố theo loại rác, theo giờ | group by `top_class`, giờ | Người dùng |
-| Thời gian xử lý trung bình | `total_ms`, `inference_ms` | Dev |
+| Thời gian xử lý trung bình | `total_ms`, `inference_ms` | Kỹ thuật |
 | Kg mỗi lượt đổ, khoảng cách giữa 2 lần đổ | `bin_empties` | Người dùng (lên lịch đổ rác) |
-| Máy online, phiên bản firmware | heartbeat | Dev |
+| Máy online, phiên bản firmware | heartbeat | Kỹ thuật |
 
 **Độ chính xác thật** chưa đo được vì không biết nhãn đúng. Thêm nút **"Sai loại"** ở chi tiết sự kiện
 (người xem đánh dấu lớp đúng) -> có tỷ lệ đúng thực tế + dữ liệu để huấn luyện lại model.
