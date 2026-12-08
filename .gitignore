@@ -19,6 +19,8 @@ smartbin_pi/config/local.json
 *.keras
 smartbin_pi/models/*
 !smartbin_pi/models/.gitkeep
+!smartbin_pi/models/model_int8.tflite
+!smartbin_pi/models/labels.json
 
 # demo laptop: giọng đọc tạo ra khi chạy
 smart_pin_demo_model/audio_cache/
