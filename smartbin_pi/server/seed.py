@@ -181,7 +181,7 @@ def main():
                        :top_class, :top_prob, :top3, :bin_probs, :uncertain, :distance_cm, :inference_ms, :total_ms,
                        :model, :image_path, :received_at, :weight_g)""", e)
     add_bin_history(con, events, args.device, args.scale_bin, rng)
-    con.execute("INSERT INTO devices VALUES (?, ?, ?)", (args.device, now.isoformat(timespec="seconds"),
+    con.execute("INSERT OR REPLACE INTO devices VALUES (?, ?, ?)", (args.device, now.isoformat(timespec="seconds"),
                 json.dumps({"device_id": args.device, "cpu_temp_c": 52.3, "pending": 0, "uptime_s": 5400})))
     con.commit()
     con.close()
