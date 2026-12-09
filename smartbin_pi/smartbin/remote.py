@@ -92,6 +92,7 @@ class Remote:
                if not k.startswith("fill.") or "fill" in self.hw]
         for bid, b in sorted(self.decider.bins.items()):
             g = f"Thùng {bid}: {b['name']}"
+            out.append({"group": g, "key": f"bin.{bid}.name", "label": "Tên thùng", "kind": "text", "min": 1, "max": 30})
             out.append({"group": g, "key": f"bin.{bid}.pan", "label": "Góc xoay ngang (°)", **_num(0, 180, 0.5)})
             out.append({"group": g, "key": f"bin.{bid}.tilt_dir", "label": "Chiều lật", **_sel(-1, 1)})
         ids = sorted(self.decider.bins)
@@ -125,6 +126,11 @@ class Remote:
                 if str(o) == str(v):
                     return o
             raise ValueError(f"{f['label']}: chọn một trong {f['options']}")
+        if f["kind"] == "text":
+            t = " ".join(str(v).split())
+            if not f["min"] <= len(t) <= f["max"]:
+                raise ValueError(f"{f['label']}: dài {f['min']}..{f['max']} ký tự")
+            return t
         try:
             x = float(v)
         except (TypeError, ValueError):
@@ -183,6 +189,8 @@ class Remote:
                 bid, _, key = rest.partition(".")
                 self.decider.bins[int(bid)][key] = v
         self._save(new)
+        if any(k.endswith(".name") for k in new):      # tên thùng đổi: nhóm / nhãn trong danh sách thông số đổi theo
+            self.fields = self._build_fields()
         return changes
 
     def _save(self, new):

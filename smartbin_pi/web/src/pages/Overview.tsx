@@ -106,10 +106,9 @@ export function Overview() {
           <WeightCard />
           <Card>
             <CardTitle icon={CircleCheck}>Hôm nay</CardTitle>
-            <dl className="grid grid-cols-3 gap-2">
+            <dl className="grid grid-cols-2 gap-2">
               <Stat label="Tổng lượt" value={o.today?.total ?? 0} />
               <Stat label="Phân loại" value={o.today?.ok ?? 0} />
-              <Stat label="Lỗi kẹt" value={o.today?.error ?? 0} tone={o.today?.error ? 'bad' : undefined} />
             </dl>
           </Card>
         </div>

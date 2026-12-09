@@ -103,7 +103,7 @@ export type ConfigField = {
   group: string
   key: string
   label: string
-  kind: 'int' | 'number' | 'select'
+  kind: 'int' | 'number' | 'select' | 'text'
   min?: number
   max?: number
   step?: number

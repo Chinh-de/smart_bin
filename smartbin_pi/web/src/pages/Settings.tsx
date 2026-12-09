@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, Cpu, Download, Home, Loader2, Ruler, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, Cpu, Download, GripVertical, Home, Loader2, Pencil, Ruler, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
 import { api, type ConfigField, type FirmwareStep } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { classVi, dateTime, num } from '../lib/format'
@@ -39,7 +39,7 @@ export function Settings() {
   )
 }
 
-const isClassify = (k: string) => k.startsWith('map.') || k === 'cls.confident_threshold'
+const isClassify = (k: string) => k.startsWith('map.') || k === 'cls.confident_threshold' || /^bin\.\d+\.name$/.test(k)
 const notClassify = (k: string) => !isClassify(k)
 
 /* ---------------- Chung ---------------- */
@@ -74,7 +74,10 @@ function General() {
         <p className="mb-4 text-sm text-muted">
           Máy chọn loại rác có xác suất cao nhất rồi bỏ vào thùng của loại đó. Nếu xác suất thấp hơn ngưỡng tin cậy thì rác vào thùng &quot;Rác khác&quot;.
         </p>
-        <ConfigForm keys={isClassify} confirmText="Đổi cách phân loại rác? Máy áp dụng ngay từ lượt sau." />
+        <BinMapper />
+        <div className="mt-6 border-t border-line pt-6">
+          <ConfigForm keys={['cls.confident_threshold']} confirmText="Đổi ngưỡng tin cậy? Máy áp dụng ngay từ lượt sau." />
+        </div>
       </Card>
       <Card className="lg:col-span-2">
         <CardTitle>Ngưỡng cảnh báo thùng</CardTitle>
@@ -334,6 +337,152 @@ function Firmware() {
 }
 
 /* ---------------- form thông số (dùng chung) ---------------- */
+/* Kéo thả loại rác vào thùng + đổi tên thùng. Lưu bằng cùng đường gửi thông số (map.<lớp>, bin.<id>.name).
+   Không chỉ có kéo: bấm chọn loại rác rồi bấm nút "Chuyển vào đây" (cảm ứng, bàn phím), Esc để bỏ chọn. */
+function BinMapper() {
+  const { device } = useDevice()
+  const toast = useToast()
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['config', device], queryFn: () => api.config(device!), enabled: !!device, refetchInterval: 2000 })
+  const [map, setMap] = useState<Record<string, number>>({})
+  const [names, setNames] = useState<Record<number, string>>({})
+  const [picked, setPicked] = useState<string | null>(null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [over, setOver] = useState<number | null>(null)
+  const [ask, setAsk] = useState(false)
+  const [sentId, setSentId] = useState<string | null>(null)
+
+  const vals = q.data?.values
+  const bins = useMemo(() => {
+    const ids = (q.data?.fields ?? []).map((f) => /^bin\.(\d+)\.name$/.exec(f.key)?.[1]).filter(Boolean).map(Number)
+    return ids.sort((a, b) => a - b).map((id) => ({ id, name: String(vals?.[`bin.${id}.name`] ?? `Thùng ${id}`) }))
+  }, [q.data?.fields, vals])
+  const classes = useMemo(() => (q.data?.fields ?? []).filter((f) => f.key.startsWith('map.')).map((f) => f.key.slice(4)), [q.data?.fields])
+
+  const curBin = (c: string) => Number(vals?.[`map.${c}`])
+  const binOf = (c: string) => map[c] ?? curBin(c)
+  const moved = (c: string) => map[c] !== undefined && map[c] !== curBin(c)
+  const changes: Record<string, string | number> = {}
+  classes.forEach((c) => { if (moved(c)) changes[`map.${c}`] = map[c] })
+  bins.forEach((b) => { const t = names[b.id]?.trim(); if (t && t !== b.name) changes[`bin.${b.id}.name`] = t })
+  const n = Object.keys(changes).length
+
+  const save = useMutation({
+    mutationFn: () => api.setConfig(device!, changes),
+    onSuccess: (r) => setSentId(r.id),
+    onError: (e) => toast(false, e.message),
+  })
+  const result = q.data?.result
+  useEffect(() => {
+    if (!sentId || !result || result.id !== sentId) return
+    setSentId(null)
+    if (result.ok) { toast(true, 'Máy đã áp dụng thay đổi.'); setMap({}); setNames({}) } else toast(false, `Máy từ chối: ${result.error}`)
+    qc.invalidateQueries({ queryKey: ['config'] })
+    qc.invalidateQueries({ queryKey: ['overview'] })
+  }, [result, sentId, toast, qc])
+
+  const move = (c: string, id: number) => { setMap((m) => ({ ...m, [c]: id })); setPicked(null); setDragging(null); setOver(null) }
+  const reset = () => { setMap({}); setNames({}); setPicked(null) }
+
+  if (q.isPending) return <Skeleton className="h-40" />
+  if (!q.data?.fields || !bins.length) return <Empty icon={SlidersHorizontal} title="Thùng rác chưa kết nối">Chỉ chỉnh được khi thùng rác đang chạy.</Empty>
+
+  return (
+    <div onKeyDown={(e) => { if (e.key === 'Escape') setPicked(null) }}>
+      <p className="mb-4 text-sm text-muted">
+        Kéo loại rác sang thùng khác. Trên điện thoại hoặc bàn phím: bấm vào loại rác, rồi bấm &quot;Chuyển vào đây&quot; ở thùng muốn tới. Bấm vào tên thùng để đổi tên.
+      </p>
+      <p className="sr-only" role="status" aria-live="polite">
+        {picked ? `Đã chọn ${classVi(picked)}. Chọn thùng để chuyển tới, bấm Esc để bỏ chọn.` : ''}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {bins.map((b) => {
+          const mine = classes.filter((c) => binOf(c) === b.id)
+          const active = over === b.id && dragging !== null
+          const renamed = names[b.id] !== undefined && names[b.id].trim() !== b.name
+          return (
+            <section
+              key={b.id}
+              aria-label={`Thùng ${b.id}: ${b.name}`}
+              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver(b.id) }}
+              onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver((o) => (o === b.id ? null : o)) }}
+              onDrop={(e) => { e.preventDefault(); const c = e.dataTransfer.getData('text/plain'); if (c) move(c, b.id) }}
+              className={cx(
+                'flex min-h-48 flex-col rounded-2xl border bg-surface p-3 transition-colors',
+                active ? 'border-moss bg-sunken ring-2 ring-moss' : 'border-line',
+              )}
+            >
+              <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted">
+                <span className="font-semibold uppercase tracking-wide">Thùng {b.id}</span>
+                <span className="tabular">{mine.length} loại</span>
+              </div>
+              <label className="relative mb-3 block">
+                <span className="sr-only">Tên thùng {b.id}</span>
+                <input
+                  maxLength={30}
+                  value={names[b.id] ?? b.name}
+                  onChange={(e) => setNames((x) => ({ ...x, [b.id]: e.target.value }))}
+                  className={cx(
+                    'min-h-11 w-full rounded-xl border bg-transparent py-2 pl-3 pr-9 font-serif text-lg font-semibold outline-none transition-colors',
+                    'hover:border-line focus:border-moss focus:bg-surface',
+                    renamed ? 'border-moss' : 'border-transparent',
+                  )}
+                />
+                <Pencil aria-hidden size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
+              </label>
+              <ul className="flex flex-1 flex-wrap content-start gap-2">
+                {mine.map((c) => (
+                  <li key={c}>
+                    <button
+                      type="button"
+                      draggable
+                      aria-pressed={picked === c}
+                      onDragStart={(e) => { e.dataTransfer.setData('text/plain', c); e.dataTransfer.effectAllowed = 'move'; setDragging(c); setPicked(null) }}
+                      onDragEnd={() => { setDragging(null); setOver(null) }}
+                      onClick={() => setPicked((p) => (p === c ? null : c))}
+                      className={cx(
+                        'inline-flex min-h-11 cursor-grab items-center gap-1.5 rounded-full border py-1 pl-2 pr-4 text-sm font-medium outline-none transition-colors active:cursor-grabbing',
+                        'focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-2',
+                        picked === c ? 'border-moss bg-moss text-white' : 'border-line bg-sunken hover:border-moss',
+                        dragging === c && 'opacity-40',
+                      )}
+                    >
+                      <GripVertical aria-hidden size={16} className={picked === c ? 'text-white/80' : 'text-muted'} />
+                      {classVi(c)}
+                      {moved(c) && <span className={cx('ml-1 rounded-full px-1.5 text-[11px]', picked === c ? 'bg-white/25' : 'bg-moss/15 text-moss')}>mới</span>}
+                    </button>
+                  </li>
+                ))}
+                {!mine.length && !picked && (
+                  <li className="grid w-full place-items-center rounded-xl border border-dashed border-line p-4 text-center text-xs text-muted">
+                    Chưa có loại rác nào. Kéo vào đây.
+                  </li>
+                )}
+              </ul>
+              {picked && binOf(picked) !== b.id && (
+                <Button className="mt-3" variant="primary" onClick={() => move(picked, b.id)}>
+                  Chuyển &quot;{classVi(picked)}&quot; vào đây
+                </Button>
+              )}
+            </section>
+          )
+        })}
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button variant="primary" icon={Save} disabled={!n || !q.data.online} loading={save.isPending || !!sentId} onClick={() => setAsk(true)}>
+          Lưu {n ? `(${n})` : ''}
+        </Button>
+        {!!n && <Button variant="ghost" onClick={reset}>Bỏ thay đổi</Button>}
+        {picked && <Button variant="ghost" onClick={() => setPicked(null)}>Bỏ chọn</Button>}
+        {sentId && <span className="text-sm text-muted">Đang chờ máy áp dụng…</span>}
+      </div>
+      <Confirm open={ask} title="Lưu cách phân loại?" confirmLabel="Lưu" onConfirm={() => save.mutate()} onClose={() => setAsk(false)}>
+        Máy áp dụng ngay từ lượt sau. Loại rác không thuộc thùng nào sẽ vào thùng mặc định.
+      </Confirm>
+    </div>
+  )
+}
+
 function ConfigForm({ keys, confirmText }: { keys?: string[] | ((k: string) => boolean); confirmText: string }) {
   const { device } = useDevice()
   const toast = useToast()
@@ -384,11 +533,13 @@ function ConfigForm({ keys, confirmText }: { keys?: string[] | ((k: string) => b
                 const id = `f-${f.key}`
                 const set = (v: string) => setDraft((d) => ({ ...d, [f.key]: v }))
                 return (
-                  <Field key={f.key} label={f.key.startsWith('map.') ? classVi(f.key.slice(4)) : f.label} htmlFor={id} hint={f.kind !== 'select' ? `${f.min} – ${f.max}` : undefined}>
+                  <Field key={f.key} label={f.key.startsWith('map.') ? classVi(f.key.slice(4)) : f.label} htmlFor={id} hint={f.kind === 'int' || f.kind === 'number' ? `${f.min} – ${f.max}` : undefined}>
                     {f.kind === 'select' ? (
                       <select id={id} className={cx(inputCls, val !== cur && 'border-moss')} value={val} onChange={(e) => set(e.target.value)}>
                         {f.options!.map((o) => <option key={String(o)} value={String(o)}>{f.labels?.[String(o)] ?? String(o)}</option>)}
                       </select>
+                    ) : f.kind === 'text' ? (
+                      <input id={id} type="text" maxLength={f.max} className={cx(inputCls, val !== cur && 'border-moss')} value={val} onChange={(e) => set(e.target.value)} required />
                     ) : (
                       <input
                         id={id}
