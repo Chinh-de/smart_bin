@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { BarChart3 } from 'lucide-react'
+import { BarChart3, Lock } from 'lucide-react'
 import { api } from '../lib/api'
-import { classVi, num, pct } from '../lib/format'
+import { useDevice } from '../lib/device'
+import { classVi, grams, num, pct } from '../lib/format'
+import { binAccent, ClassTag } from '../components/trash'
 import { Card, CardTitle, Empty, inputCls, PageTitle, Skeleton } from '../components/ui'
 
 const axis = { fontSize: 12, fill: 'var(--color-muted)' }
@@ -68,6 +70,7 @@ export function Stats() {
               <CardTitle>Theo thùng</CardTitle>
               <HBars rows={s.by_bin.map((r) => ({ label: r.k, n: r.n }))} />
             </Card>
+            <BinStats rows={s.bin_classes ?? []} empties={s.bin_empties ?? []} total={s.total} />
             <Card className="lg:col-span-2">
               <CardTitle>Giờ cao điểm</CardTitle>
               <Chart height={200}>
@@ -86,6 +89,50 @@ export function Stats() {
         </>
       )}
     </>
+  )
+}
+
+/** Thống kê từng thùng theo khoảng đang chọn (số tích lũy, không phải trạng thái hiện tại).
+    Thùng chưa lắp cảm biến thì mờ + khóa, các số cần cảm biến hiện "_". */
+function BinStats({ rows, empties, total: all }: { rows: { bin_id: number; k: string; n: number }[]; empties: { bin_id: number; n: number; grams: number | null }[]; total: number }) {
+  const { overview: o } = useDevice()
+  if (!o?.bins?.length) return null
+  return (
+    <section className="lg:col-span-2">
+      <h2 className="mb-3 font-serif text-2xl font-semibold">Chi tiết từng thùng</h2>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {o.bins.map((b) => {
+          const mine = rows.filter((r) => r.bin_id === b.id)
+          const total = mine.reduce((a, r) => a + r.n, 0)
+          const on = b.monitored
+          const e = on ? empties.find((x) => x.bin_id === b.id) : undefined
+          return (
+            <Card key={b.id} className={on ? undefined : 'opacity-50'}>
+              <div className="flex items-start justify-between gap-2 border-b-4 pb-2" style={{ borderColor: binAccent(b.id) }}>
+                <div>
+                  <p className="text-xs text-muted">Thùng {b.id}</p>
+                  <h3 className="font-serif text-lg font-semibold leading-tight">{b.name}</h3>
+                </div>
+                {!on && <Lock role="img" aria-label="Chưa lắp cảm biến" size={18} className="shrink-0 text-muted" />}
+              </div>
+              <p className="tabular mt-3 font-serif text-3xl font-semibold">{num(total)} <span className="font-sans text-sm font-normal text-muted">lượt · {pct((total / Math.max(1, all)) * 100)}</span></p>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                <div><dt className="text-xs text-muted">Số lần đổ</dt><dd className="tabular font-semibold">{on ? num(e?.n ?? 0) : '_'}</dd></div>
+                <div><dt className="text-xs text-muted">Khối lượng đã đổ</dt><dd className="tabular font-semibold">{e?.grams == null ? '_' : grams(e.grams)}</dd></div>
+              </dl>
+              {!on && <p className="mt-2 text-xs text-muted">Chưa lắp cảm biến</p>}
+              {!!mine.length && (
+                <ul className="mt-3 space-y-1.5 border-t border-line pt-3 text-sm">
+                  {mine.map((r) => (
+                    <li key={r.k} className="flex justify-between gap-2"><ClassTag cls={r.k} /><span className="tabular text-muted">{r.n}</span></li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 

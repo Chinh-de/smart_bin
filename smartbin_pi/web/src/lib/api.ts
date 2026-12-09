@@ -94,6 +94,8 @@ export type Stats = {
   avg_inference_ms: number
   avg_total_ms: number
   by_bin: { k: string; n: number }[]
+  bin_classes?: { bin_id: number; k: string; n: number }[]
+  bin_empties?: { bin_id: number; n: number; grams: number | null }[]
   by_class: { k: string; n: number }[]
   by_hour: { k: string; n: number }[]
   by_day: { k: string; n: number }[]

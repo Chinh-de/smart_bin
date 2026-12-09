@@ -223,6 +223,13 @@ def compute_stats(date=None):
         "total": tot["n"], "wrong": tot["wrong"] or 0, "reject": tot["rej"] or 0, "error": tot["err"] or 0, "uncertain": tot["unc"] or 0,
         "avg_inference_ms": round(tot["inf"] or 0, 1), "avg_total_ms": round(tot["total"] or 0),
         "by_bin": count_by_bin(con, where, args),
+        "bin_classes": [dict(r) for r in con.execute(
+            f"""SELECT bin_id, top_class AS k, COUNT(*) AS n FROM events {where}
+                {'AND' if where else 'WHERE'} bin_id IS NOT NULL AND top_class IS NOT NULL
+                GROUP BY bin_id, k ORDER BY n DESC""", args)],
+        "bin_empties": [dict(r) for r in con.execute(
+            f"""SELECT bin_id, COUNT(*) AS n, SUM(CASE WHEN weight_g > 0 THEN weight_g END) AS grams
+                FROM bin_empties {where} GROUP BY bin_id""", args)],
         "by_class": group("top_class"),
         "by_hour": group("substr(ts, 12, 2)"),
         "by_day": [dict(r) for r in con.execute(
