@@ -1,7 +1,7 @@
 {
   "bins": [
     {"id": 1, "name": "Giấy",            "pan": 45,  "tilt_dir": -1, "classes": ["paper", "cardboard"]},
-    {"id": 2, "name": "Nhựa & kim loại", "pan": 135, "tilt_dir": -1, "classes": ["plastic", "metal"]},
+    {"id": 2, "name": "Nhựa / kim loại", "pan": 135, "tilt_dir": -1, "classes": ["plastic", "metal"]},
     {"id": 3, "name": "Rác bio",         "pan": 45,  "tilt_dir": 1,  "classes": ["biological"]},
     {"id": 4, "name": "Rác khác",        "pan": 135, "tilt_dir": 1,  "classes": ["glass", "trash", "clothes"]}
   ],
