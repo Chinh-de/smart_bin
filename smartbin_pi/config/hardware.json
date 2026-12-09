@@ -52,7 +52,8 @@
     "tilt_ms": 400,
     "update_hz": 50,
     "settle_s": 0.4,
-    "hold_s": 0.8
+    "hold_s": 0.8,
+    "arrive_s": 0.3
   },
 
   "trigger_mode": "hand",

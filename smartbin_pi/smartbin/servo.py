@@ -21,7 +21,7 @@ from contextlib import contextmanager
 
 MIN_ANGLE, MAX_ANGLE = 0, 180
 STARTUP_WAIT_S = 1.2       # chưa biết servo đang ở đâu: chờ đủ thời gian quay tối đa rồi mới ngắt xung
-ARRIVE_S = 0.3             # giữ xung thêm sau khi đường easing kết thúc: servo trễ hơn lệnh, chờ tới nơi rồi mới ngắt
+ARRIVE_S = 0.3             # mặc định của servo.arrive_s: giữ xung thêm sau khi đường easing kết thúc (servo trễ hơn lệnh), chờ tới nơi rồi mới ngắt
 RESEAT_HOLD_S = 0.5        # về nghỉ lại: giữ xung ở góc nghỉ cho servo kéo về chỗ (đang ngắt xung nên có thể đã lệch)
 RESEAT_DEG = 20            # về nghỉ lại: lùi ra bấy nhiêu độ rồi quay mượt về, giống đường về của chu trình thả rác
 APPROACH_KEYS = ("pan_approach", "tilt_approach")
@@ -201,6 +201,9 @@ def validate(servo, bins):
         raise SystemExit("update_hz phải trong 10..200")
     if servo["settle_s"] < 0 or servo["hold_s"] < 0:
         raise SystemExit("settle_s, hold_s phải >= 0")
+    arrive = servo.get("arrive_s", ARRIVE_S)
+    if not isinstance(arrive, (int, float)) or isinstance(arrive, bool) or not 0 <= arrive <= 5:
+        raise SystemExit("arrive_s phải trong 0..5")
     if any(servo.get(k, 0) not in (-1, 0, 1) for k in APPROACH_KEYS):
         raise SystemExit("pan_approach, tilt_approach phải là 0 (tắt), 1 (về nghỉ từ góc nhỏ) hoặc -1 (từ góc lớn)")
     if not 0 <= servo.get("approach_deg", 0) <= 45:
@@ -320,12 +323,15 @@ class PanTilt:
             if not MIN_ANGLE <= away <= MAX_ANGLE:
                 away = rest - side * RESEAT_DEG if not d else max(MIN_ANGLE, min(MAX_ANGLE, away))
             self.move(name, away)
-            time.sleep(ARRIVE_S)
+            time.sleep(self._arrive())
         over = self.cfg.get("approach_deg", 0)
         if d and over > 0 and (self.pos[name] - rest) * d > 0:     # đang ở phía "xấu"
             self.move(name, max(MIN_ANGLE, min(MAX_ANGLE, rest - d * over)))
-            time.sleep(ARRIVE_S)               # tới hẳn rồi mới đổi chiều, không thì vẫn mang theo độ rơ cũ
+            time.sleep(self._arrive())         # tới hẳn rồi mới đổi chiều, không thì vẫn mang theo độ rơ cũ
         self.move(name, rest)
+
+    def _arrive(self):
+        return self.cfg.get("arrive_s", ARRIVE_S)
 
     def home(self, reseat=False):
         """Dọc về ngang trước, rồi mới xoay ngang về giữa (tránh quét khay khi đang nghiêng), chờ servo tới nơi
@@ -333,7 +339,7 @@ class PanTilt:
         with ignore_sigint():
             for name in ("tilt", "pan"):
                 self._go_rest(name, reseat)
-                time.sleep(ARRIVE_S)
+                time.sleep(self._arrive())
                 self.pwm.off(name)      # tới nơi là ngắt xung ngay: giữ xung ở góc nghỉ thì servo lật săn quanh đích, khay rung
 
     def dump(self, pan, tilt_dir):
