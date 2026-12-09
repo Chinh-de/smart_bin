@@ -201,10 +201,9 @@ def count_by_bin(con, where, args):
     with RT_LOCK:
         for rt in RT.values():
             names.update({b["id"]: b["name"] for b in rt.bins or []})
-    rows = con.execute(f"""SELECT bin_id, CASE WHEN bin_id IS NULL THEN
-            CASE result WHEN 'REJECT' THEN 'Từ chối' ELSE 'Lỗi' END END AS other, COUNT(*) AS n
-        FROM events {where} GROUP BY bin_id, other ORDER BY n DESC""", args)
-    return [{"k": r["other"] or names.get(r["bin_id"]) or f"Thùng {r['bin_id']}", "n": r["n"]} for r in rows]
+    rows = con.execute(f"""SELECT bin_id, COUNT(*) AS n FROM events {where} {'AND' if where else 'WHERE'}
+        bin_id IS NOT NULL GROUP BY bin_id ORDER BY bin_id""", args)      # lỗi/từ chối không thuộc thùng nào
+    return [{"k": names.get(r["bin_id"]) or f"Thùng {r['bin_id']}", "n": r["n"]} for r in rows]
 
 
 def compute_stats(date=None):
