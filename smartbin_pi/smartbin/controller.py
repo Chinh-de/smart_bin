@@ -40,6 +40,7 @@ class Controller:
         self._distance_log_s = None       # --show-distance ghi đè; không thì đọc hw (web chỉnh được lúc chạy)
         self.manual = threading.Event()   # phím Enter (main.py --keyboard): chạy như khi siêu âm phát hiện vật
         self.commands = queue.Queue()     # lệnh thử servo từ web (smartbin/remote.py), chạy lúc đang chờ vật
+        self.bg, self.bg_t = None, 0.0    # khung hình khay trống gần nhất (_grab_bg)
         self.on_update = None             # lệnh cập nhật firmware từ web: main.py gán (smartbin/firmware.py)
 
     # ---------- tiện ích ----------
@@ -51,6 +52,16 @@ class Controller:
     @distance_log_s.setter
     def distance_log_s(self, v):
         self._distance_log_s = v
+
+    def _grab_bg(self):
+        """Nhớ khung hình lúc khay trống (mỗi giây 1 lần). Dừng cập nhật khi có tay/vật vào, nên lúc nhận diện
+        self.bg là khung ngay trước khi vật xuất hiện, cùng góc khay và độ sáng. Dùng để thử tách nền."""
+        now = time.time()
+        if now - self.bg_t < 1.0:
+            return
+        got = getattr(self.camera, "latest", lambda: None)()
+        if got is not None:
+            self.bg, self.bg_t = got[1], now
 
     def _set(self, state):
         self.state = state
@@ -192,6 +203,8 @@ class Controller:
             near, far = d < trig, d > clear
             now = time.time()
             if "hand_since" not in st:
+                if far:
+                    self._grab_bg()
                 self._log_distance(d, "chờ tay" + (", GẦN" if near else ""), st)
                 if near:
                     st["hand_since"] = now
@@ -240,6 +253,8 @@ class Controller:
             d = self.sensor.distance_cm()
             near = d < trigger
             now = time.time()
+            if since is None and d > self.hw["clear_cm"]:
+                self._grab_bg()
             if self.distance_log_s > 0 and now - last_print >= self.distance_log_s:
                 log.info("Siêu âm KHAY: %.1f cm (%s, ngưỡng < %s)%s", d, "GẦN" if near else "xa", trigger,
                          self._sensor_detail(max(self.distance_log_s, 0.5)))
@@ -292,6 +307,7 @@ class Controller:
         frames = self.camera.capture(self.app["n_frames"], self.app["frame_interval_ms"])
         distance = round(self.sensor.distance_cm(), 1)
         log.info("Khoảng cách lúc chụp: %s cm%s", distance, self._sensor_detail())
+        self._save_bg_pair(frames[len(frames) // 2])
 
         self._set("CLASSIFY")
         probs, inf_ms = self.clf.predict(frames)
@@ -315,6 +331,25 @@ class Controller:
         else:
             log.error(message)
             self._error_until_clear()
+
+    def _save_bg_pair(self, obj):
+        """Lưu cặp ảnh nền (khay trống ngay trước) + ảnh có vật, đủ độ phân giải, vào bg_pairs/ để thử các cách
+        tách nền. Tên: <ngày_giờ>_<tuổi nền, giây>s_bg.jpg / _obj.jpg. Lỗi ghi ảnh không ảnh hưởng lượt chạy."""
+        bg, t, self.bg, self.bg_t = self.bg, self.bg_t, None, 0.0     # mỗi nền dùng 1 lần
+        if bg is None:
+            log.info("Chưa có ảnh nền khay trống (bỏ qua lưu cặp ảnh)")
+            return
+        try:
+            d = self.data / "bg_pairs"
+            d.mkdir(parents=True, exist_ok=True)
+            stem = f"{datetime.now():%Y%m%d_%H%M%S}_{time.time() - t:.0f}s"
+            for name, img in (("bg", bg), ("obj", obj)):
+                ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
+                if ok:
+                    buf.tofile(str(d / f"{stem}_{name}.jpg"))
+            log.info("Đã lưu cặp ảnh nền/vật: bg_pairs/%s", stem)
+        except Exception:
+            log.exception("Không lưu được cặp ảnh nền")
 
     def _drop(self, d):
         b = d.bin
