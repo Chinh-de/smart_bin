@@ -1,0 +1,379 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1480" viewBox="0 0 1500 1480" font-family="Segoe UI, Roboto, Arial, sans-serif">
+<rect width="1500" height="1480" fill="#fbfaf6"/>
+<text x="30" y="42" font-size="22" text-anchor="start" fill="#222222" font-weight="bold" >Smartbin — nối dây KHÔNG nguồn riêng, v1: dùng bản mạch chia nguồn</text>
+<text x="30" y="64" font-size="13" text-anchor="start" fill="#555" font-weight="normal" >Nhánh final · chân theo config/hardware.json · không còn đèn buồng chụp (GPIO27 bỏ trống)</text>
+<rect x="20" y="80" width="480" height="830" rx="10" fill="#ffffff" stroke="#cfcac0" stroke-width="1.5"/>
+<text x="40" y="108" font-size="15" text-anchor="start" fill="#222222" font-weight="bold" >① Header 40 chân của Pi 4</text>
+<text x="40" y="126" font-size="10.5" text-anchor="start" fill="#555" font-weight="normal" >Nhìn từ trên, cổng USB/LAN hướng xuống. Cột trái = chân lẻ, cột phải = chân chẵn (mép bo).</text>
+<rect x="236" y="134" width="64" height="545" rx="4" fill="#1f3d2b" stroke="#1f3d2b" stroke-width="1.5"/>
+<rect x="243" y="141" width="18" height="18" fill="#e8890c" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="153.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >1</text>
+<text x="230" y="154" font-size="11.5" text-anchor="end" fill="#e8890c" font-weight="bold" >3V3 → HX711 VCC</text>
+<circle cx="284" cy="150" r="9" fill="#d62828" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="153.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >2</text>
+<text x="306" y="154" font-size="11.5" text-anchor="start" fill="#d62828" font-weight="bold" >5V → bản mạch (5V CB)</text>
+<circle cx="252" cy="177" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="180.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >3</text>
+<text x="230" y="181" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO2</text>
+<circle cx="284" cy="177" r="9" fill="#d62828" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="180.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >4</text>
+<text x="306" y="181" font-size="11.5" text-anchor="start" fill="#d62828" font-weight="bold" >5V → Quạt +</text>
+<circle cx="252" cy="204" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="207.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >5</text>
+<text x="230" y="208" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO3</text>
+<circle cx="284" cy="204" r="9" fill="#222222" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="207.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >6</text>
+<text x="306" y="208" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >GND → Quạt −</text>
+<circle cx="252" cy="231" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="234.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >7</text>
+<text x="230" y="235" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO4</text>
+<circle cx="284" cy="231" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="234.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >8</text>
+<text x="306" y="235" font-size="10.5" text-anchor="start" fill="#9a9a9a" font-weight="normal" >GPIO14</text>
+<circle cx="252" cy="258" r="9" fill="#222222" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="261.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >9</text>
+<text x="230" y="262" font-size="11.5" text-anchor="end" fill="#222222" font-weight="bold" >GND → HX711 GND</text>
+<circle cx="284" cy="258" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="261.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >10</text>
+<text x="306" y="262" font-size="10.5" text-anchor="start" fill="#9a9a9a" font-weight="normal" >GPIO15</text>
+<circle cx="252" cy="285" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="288.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >11</text>
+<text x="230" y="289" font-size="11.5" text-anchor="end" fill="#1c6fd6" font-weight="bold" >GPIO17 → SR04 đầy TRIG</text>
+<circle cx="284" cy="285" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="288.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >12</text>
+<text x="306" y="289" font-size="10.5" text-anchor="start" fill="#9a9a9a" font-weight="normal" >GPIO18</text>
+<circle cx="252" cy="312" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="315.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >13</text>
+<text x="230" y="316" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO27 (đèn cũ, bỏ trống)</text>
+<circle cx="284" cy="312" r="9" fill="#222222" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="315.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >14</text>
+<text x="306" y="316" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >GND → bản mạch (GND)</text>
+<circle cx="252" cy="339" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="342.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >15</text>
+<text x="230" y="343" font-size="11.5" text-anchor="end" fill="#1c6fd6" font-weight="bold" >GPIO22 ← SR04 đầy ECHO*</text>
+<circle cx="284" cy="339" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="342.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >16</text>
+<text x="306" y="343" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >GPIO23 → SR04 khay TRIG</text>
+<circle cx="252" cy="366" r="9" fill="#f2c48a" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="369.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >17</text>
+<text x="230" y="370" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >3V3 (dự phòng)</text>
+<circle cx="284" cy="366" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="369.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >18</text>
+<text x="306" y="370" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >GPIO24 ← SR04 khay ECHO*</text>
+<circle cx="252" cy="393" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="396.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >19</text>
+<text x="230" y="397" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO10</text>
+<circle cx="284" cy="393" r="9" fill="#222222" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="396.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >20</text>
+<text x="306" y="397" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >GND → bản mạch (GND)</text>
+<circle cx="252" cy="420" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="423.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >21</text>
+<text x="230" y="424" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO9</text>
+<circle cx="284" cy="420" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="423.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >22</text>
+<text x="306" y="424" font-size="10.5" text-anchor="start" fill="#9a9a9a" font-weight="normal" >GPIO25</text>
+<circle cx="252" cy="447" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="450.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >23</text>
+<text x="230" y="451" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO11</text>
+<circle cx="284" cy="447" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="450.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >24</text>
+<text x="306" y="451" font-size="10.5" text-anchor="start" fill="#9a9a9a" font-weight="normal" >GPIO8</text>
+<circle cx="252" cy="474" r="9" fill="#777" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="477.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >25</text>
+<text x="230" y="478" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GND (cửa, tùy chọn)</text>
+<circle cx="284" cy="474" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="477.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >26</text>
+<text x="306" y="478" font-size="10.5" text-anchor="start" fill="#9a9a9a" font-weight="normal" >GPIO7</text>
+<circle cx="252" cy="501" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="504.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >27</text>
+<text x="230" y="505" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >ID_SD</text>
+<circle cx="284" cy="501" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="504.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >28</text>
+<text x="306" y="505" font-size="10.5" text-anchor="start" fill="#9a9a9a" font-weight="normal" >ID_SC</text>
+<circle cx="252" cy="528" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="531.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >29</text>
+<text x="230" y="532" font-size="11.5" text-anchor="end" fill="#1c6fd6" font-weight="bold" >GPIO5 → LED xanh</text>
+<circle cx="284" cy="528" r="9" fill="#222222" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="531.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >30</text>
+<text x="306" y="532" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >GND → LED/còi (−)</text>
+<circle cx="252" cy="555" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="558.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >31</text>
+<text x="230" y="559" font-size="11.5" text-anchor="end" fill="#1c6fd6" font-weight="bold" >GPIO6 → LED đỏ</text>
+<circle cx="284" cy="555" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="558.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >32</text>
+<text x="306" y="559" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >GPIO12 → Servo A (ngang)</text>
+<circle cx="252" cy="582" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="585.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >33</text>
+<text x="230" y="586" font-size="11.5" text-anchor="end" fill="#1c6fd6" font-weight="bold" >GPIO13 → Servo B (lật)</text>
+<circle cx="284" cy="582" r="9" fill="#222222" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="585.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >34</text>
+<text x="306" y="586" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >GND → bản mạch (GND)</text>
+<circle cx="252" cy="609" r="9" fill="#8d8d8d" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="612.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >35</text>
+<text x="230" y="613" font-size="10.5" text-anchor="end" fill="#9a9a9a" font-weight="normal" >GPIO19</text>
+<circle cx="284" cy="609" r="9" fill="#7a5af8" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="612.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >36</text>
+<text x="306" y="613" font-size="11.5" text-anchor="start" fill="#7a5af8" font-weight="bold" >GPIO16 ↔ cửa (tùy chọn)</text>
+<circle cx="252" cy="636" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="639.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >37</text>
+<text x="230" y="640" font-size="11.5" text-anchor="end" fill="#1c6fd6" font-weight="bold" >GPIO26 → Còi</text>
+<circle cx="284" cy="636" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="639.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >38</text>
+<text x="306" y="640" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >GPIO20 ← HX711 DT</text>
+<circle cx="252" cy="663" r="9" fill="#222222" stroke="#fff" stroke-width="1.5"/>
+<text x="252" y="666.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >39</text>
+<text x="230" y="667" font-size="11.5" text-anchor="end" fill="#222222" font-weight="bold" >GND → bản mạch (GND)</text>
+<circle cx="284" cy="663" r="9" fill="#1c6fd6" stroke="#fff" stroke-width="1.5"/>
+<text x="284" y="666.5" font-size="8.5" text-anchor="middle" fill="#fff" font-weight="bold" >40</text>
+<text x="306" y="667" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >GPIO21 → HX711 SCK</text>
+<text x="40" y="720" font-size="13" text-anchor="start" fill="#222222" font-weight="bold" >Chú thích</text>
+<circle cx="50" cy="742" r="7" fill="#d62828"/>
+<text x="64" y="746" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >5V (đỏ)</text>
+<circle cx="50" cy="764" r="7" fill="#e8890c"/>
+<text x="64" y="768" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >3.3V (cam)</text>
+<circle cx="50" cy="786" r="7" fill="#222222"/>
+<text x="64" y="790" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >GND (đen)</text>
+<circle cx="50" cy="808" r="7" fill="#1c6fd6"/>
+<text x="64" y="812" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >tín hiệu GPIO (xanh)</text>
+<circle cx="50" cy="830" r="7" fill="#8d8d8d"/>
+<text x="64" y="834" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >chân không dùng</text>
+<text x="250" y="746" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >→  Pi xuất tín hiệu ra</text>
+<text x="250" y="768" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >←  Pi đọc tín hiệu vào</text>
+<text x="250" y="790" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >*  ECHO phải qua cầu chia áp</text>
+<text x="250" y="812" font-size="12" text-anchor="start" fill="#222222" font-weight="normal" >■  chân 1 (pad vuông)</text>
+<text x="40" y="860" font-size="11.5" text-anchor="start" fill="#444" font-weight="normal" >Dùng: 5V chân 2 · 3V3 chân 1 · GND 9,14,20,30,34,39</text>
+<text x="40" y="878" font-size="11.5" text-anchor="start" fill="#444" font-weight="normal" >Quạt giữ chân 4 (5V) + 6 (GND). Dự phòng: 3V3 chân 17, GND 25.</text>
+<rect x="520" y="80" width="960" height="830" rx="10" fill="#ffffff" stroke="#cfcac0" stroke-width="1.5"/>
+<text x="540" y="108" font-size="15" text-anchor="start" fill="#222222" font-weight="bold" >② Bản mạch chia nguồn (đặt sau thùng): J1 nối, 2 thanh 5V thành 1; servo và siêu âm cùng ăn chân 2 của Pi</text>
+<rect x="700" y="205" width="740" height="255" rx="8" fill="#f3efe3" stroke="#9b8f72" stroke-width="2"/>
+<text x="1426" y="228" font-size="12" text-anchor="end" fill="#6b5f43" font-weight="bold" >BẢN MẠCH CHIA NGUỒN</text>
+<line x1="720" y1="270" x2="1420" y2="270" stroke="#d62828" stroke-width="6"/>
+<line x1="720" y1="340" x2="1420" y2="340" stroke="#d62828" stroke-width="6"/>
+<line x1="720" y1="420" x2="1420" y2="420" stroke="#222222" stroke-width="7"/>
+<text x="1416" y="260" font-size="11" text-anchor="end" fill="#d62828" font-weight="bold" >thanh 5V SERVO</text>
+<text x="1416" y="330" font-size="11" text-anchor="end" fill="#d62828" font-weight="bold" >thanh 5V CẢM BIẾN</text>
+<text x="1416" y="408" font-size="11" text-anchor="end" fill="#222222" font-weight="bold" >thanh GND CHUNG</text>
+<line x1="733" y1="270" x2="733" y2="340" stroke="#d62828" stroke-width="4"/>
+<circle cx="733" cy="270" r="4.5" fill="#d62828"/>
+<circle cx="733" cy="340" r="4.5" fill="#d62828"/>
+<text x="728" y="300" font-size="12" text-anchor="end" fill="#d62828" font-weight="bold" >J1</text>
+<text x="728" y="314" font-size="10" text-anchor="end" fill="#d62828" font-weight="normal" >(đã nối)</text>
+<line x1="560" y1="340" x2="720" y2="340" stroke="#d62828" stroke-width="3"/>
+<circle cx="720" cy="340" r="4.5" fill="#d62828"/>
+<text x="562" y="332" font-size="11.5" text-anchor="start" fill="#d62828" font-weight="bold" >Pi chân 2 (5V)</text>
+<polyline points="560,404.0 680,404.0 720,420" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560,415.2 680,415.2 720,420" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560,426.4 680,426.4 720,420" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round"/>
+<polyline points="560,437.6 680,437.6 720,420" fill="none" stroke="#222222" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="720" cy="420" r="4.5" fill="#222222"/>
+<text x="562" y="394" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >Pi chân 14, 20, 34, 39 (GND)</text>
+<text x="562" y="456" font-size="10.5" text-anchor="start" fill="#555" font-weight="normal" >4 dây song song → 1 thanh</text>
+<path d="M 772 270 V 333 A 7 7 0 0 1 772 347 V 413 A 7 7 0 0 1 772 427 V 590" fill="none" stroke="#d62828" stroke-width="2.5"/>
+<circle cx="772" cy="270" r="4.5" fill="#d62828"/>
+<path d="M 828 420 V 590" fill="none" stroke="#222222" stroke-width="2.5"/>
+<circle cx="828" cy="420" r="4.5" fill="#222222"/>
+<line x1="772" y1="535" x2="795.0" y2="535" stroke="#d62828" stroke-width="2.5"/>
+<line x1="795.0" y1="523" x2="795.0" y2="547" stroke="#222222" stroke-width="3"/>
+<path d="M 807.0 523 Q 801.0 535 807.0 547" fill="none" stroke="#222222" stroke-width="3"/>
+<line x1="804.0" y1="535" x2="828" y2="535" stroke="#222222" stroke-width="2.5"/>
+<text x="791.0" y="521" font-size="13" text-anchor="end" fill="#d62828" font-weight="bold" >+</text>
+<circle cx="772" cy="535" r="4.5" fill="#d62828"/>
+<circle cx="828" cy="535" r="4.5" fill="#222222"/>
+<text x="834" y="539" font-size="11" text-anchor="start" fill="#222222" font-weight="normal" ></text>
+<text x="836" y="533" font-size="10.5" text-anchor="start" fill="#444" font-weight="bold" >tụ 1000µF</text>
+<text x="836" y="547" font-size="10.5" text-anchor="start" fill="#444" font-weight="normal" >≥ 10V</text>
+<rect x="738" y="590" width="124" height="110" rx="6" fill="#eaf1fb" stroke="#3a6ea5" stroke-width="2"/>
+<text x="772" y="606" font-size="10.5" text-anchor="middle" fill="#d62828" font-weight="bold" >+ đỏ</text>
+<text x="828" y="606" font-size="10.5" text-anchor="middle" fill="#222222" font-weight="bold" >− nâu</text>
+<text x="800" y="636" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold" >SERVO A (SG90)</text>
+<text x="800" y="654" font-size="11" text-anchor="middle" fill="#444" font-weight="normal" >xoay ngang</text>
+<text x="800" y="690" font-size="10.5" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >tín hiệu (cam)</text>
+<line x1="800" y1="700" x2="800" y2="760" stroke="#1c6fd6" stroke-width="2.5"/>
+<text x="800" y="778" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >Pi chân 32</text>
+<text x="800" y="792" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >GPIO12</text>
+<path d="M 962 270 V 333 A 7 7 0 0 1 962 347 V 413 A 7 7 0 0 1 962 427 V 590" fill="none" stroke="#d62828" stroke-width="2.5"/>
+<circle cx="962" cy="270" r="4.5" fill="#d62828"/>
+<path d="M 1018 420 V 590" fill="none" stroke="#222222" stroke-width="2.5"/>
+<circle cx="1018" cy="420" r="4.5" fill="#222222"/>
+<line x1="962" y1="535" x2="985.0" y2="535" stroke="#d62828" stroke-width="2.5"/>
+<line x1="985.0" y1="523" x2="985.0" y2="547" stroke="#222222" stroke-width="3"/>
+<path d="M 997.0 523 Q 991.0 535 997.0 547" fill="none" stroke="#222222" stroke-width="3"/>
+<line x1="994.0" y1="535" x2="1018" y2="535" stroke="#222222" stroke-width="2.5"/>
+<text x="981.0" y="521" font-size="13" text-anchor="end" fill="#d62828" font-weight="bold" >+</text>
+<circle cx="962" cy="535" r="4.5" fill="#d62828"/>
+<circle cx="1018" cy="535" r="4.5" fill="#222222"/>
+<text x="1024" y="539" font-size="11" text-anchor="start" fill="#222222" font-weight="normal" ></text>
+<text x="1026" y="533" font-size="10.5" text-anchor="start" fill="#444" font-weight="bold" >tụ 1000µF</text>
+<text x="1026" y="547" font-size="10.5" text-anchor="start" fill="#444" font-weight="normal" >≥ 10V</text>
+<rect x="928" y="590" width="124" height="110" rx="6" fill="#eaf1fb" stroke="#3a6ea5" stroke-width="2"/>
+<text x="962" y="606" font-size="10.5" text-anchor="middle" fill="#d62828" font-weight="bold" >+ đỏ</text>
+<text x="1018" y="606" font-size="10.5" text-anchor="middle" fill="#222222" font-weight="bold" >− nâu</text>
+<text x="990" y="636" font-size="13" text-anchor="middle" fill="#222222" font-weight="bold" >SERVO B (SG90)</text>
+<text x="990" y="654" font-size="11" text-anchor="middle" fill="#444" font-weight="normal" >lật khay</text>
+<text x="990" y="690" font-size="10.5" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >tín hiệu (cam)</text>
+<line x1="990" y1="700" x2="990" y2="760" stroke="#1c6fd6" stroke-width="2.5"/>
+<text x="990" y="778" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >Pi chân 33</text>
+<text x="990" y="792" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >GPIO13</text>
+<path d="M 1130 340 V 413 A 7 7 0 0 1 1130 427 V 590" fill="none" stroke="#d62828" stroke-width="2.5"/>
+<circle cx="1130" cy="340" r="4.5" fill="#d62828"/>
+<path d="M 1210 420 V 590" fill="none" stroke="#222222" stroke-width="2.5"/>
+<circle cx="1210" cy="420" r="4.5" fill="#222222"/>
+<rect x="1102" y="590" width="136" height="110" rx="6" fill="#eef7ee" stroke="#3d8b48" stroke-width="2"/>
+<text x="1130" y="606" font-size="10.5" text-anchor="middle" fill="#d62828" font-weight="bold" >VCC</text>
+<text x="1210" y="606" font-size="10.5" text-anchor="middle" fill="#222222" font-weight="bold" >GND</text>
+<text x="1170" y="632" font-size="12.5" text-anchor="middle" fill="#222222" font-weight="bold" >HC-SR04 KHAY</text>
+<text x="1170" y="648" font-size="10.5" text-anchor="middle" fill="#444" font-weight="normal" >phát hiện rác</text>
+<text x="1135" y="690" font-size="10.5" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >TRIG</text>
+<text x="1195" y="690" font-size="10.5" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >ECHO</text>
+<line x1="1135" y1="700" x2="1135" y2="860" stroke="#1c6fd6" stroke-width="2.5"/>
+<text x="1135" y="878" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >chân 16</text>
+<text x="1135" y="892" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >GPIO23</text>
+<line x1="1195" y1="700" x2="1195" y2="712" stroke="#1c6fd6" stroke-width="2.5"/>
+<rect x="1189" y="712" width="12" height="36" rx="2" fill="#fff7e0" stroke="#222222" stroke-width="1.5"/>
+<text x="1183" y="734.0" font-size="11" text-anchor="end" fill="#222222" font-weight="normal" >1kΩ</text>
+<line x1="1195" y1="748" x2="1195" y2="768" stroke="#1c6fd6" stroke-width="2.5"/>
+<circle cx="1195" cy="768" r="4.5" fill="#1c6fd6"/>
+<polyline points="1195,768 1233,768 1233,860" fill="none" stroke="#1c6fd6" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1233" y="878" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >chân 18</text>
+<text x="1233" y="892" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >GPIO24</text>
+<line x1="1195" y1="768" x2="1195" y2="778" stroke="#222222" stroke-width="2"/>
+<rect x="1189" y="778" width="12" height="36" rx="2" fill="#fff7e0" stroke="#222222" stroke-width="1.5"/>
+<text x="1183" y="800.0" font-size="11" text-anchor="end" fill="#222222" font-weight="normal" >2kΩ</text>
+<line x1="1195" y1="814" x2="1195" y2="826" stroke="#222222" stroke-width="2"/>
+<line x1="1195" y1="826" x2="1195" y2="836" stroke="#222222" stroke-width="2"/>
+<line x1="1185" y1="836" x2="1205" y2="836" stroke="#222222" stroke-width="2"/>
+<line x1="1189" y1="840" x2="1201" y2="840" stroke="#222222" stroke-width="2"/>
+<line x1="1193" y1="844" x2="1197" y2="844" stroke="#222222" stroke-width="2"/>
+<path d="M 1305 340 V 413 A 7 7 0 0 1 1305 427 V 590" fill="none" stroke="#d62828" stroke-width="2.5"/>
+<circle cx="1305" cy="340" r="4.5" fill="#d62828"/>
+<path d="M 1385 420 V 590" fill="none" stroke="#222222" stroke-width="2.5"/>
+<circle cx="1385" cy="420" r="4.5" fill="#222222"/>
+<rect x="1277" y="590" width="136" height="110" rx="6" fill="#eef7ee" stroke="#3d8b48" stroke-width="2"/>
+<text x="1305" y="606" font-size="10.5" text-anchor="middle" fill="#d62828" font-weight="bold" >VCC</text>
+<text x="1385" y="606" font-size="10.5" text-anchor="middle" fill="#222222" font-weight="bold" >GND</text>
+<text x="1345" y="632" font-size="12.5" text-anchor="middle" fill="#222222" font-weight="bold" >HC-SR04 ĐỘ ĐẦY</text>
+<text x="1345" y="648" font-size="10.5" text-anchor="middle" fill="#444" font-weight="normal" >trên trụ, chiếu xéo</text>
+<text x="1310" y="690" font-size="10.5" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >TRIG</text>
+<text x="1370" y="690" font-size="10.5" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >ECHO</text>
+<line x1="1310" y1="700" x2="1310" y2="860" stroke="#1c6fd6" stroke-width="2.5"/>
+<text x="1310" y="878" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >chân 11</text>
+<text x="1310" y="892" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >GPIO17</text>
+<line x1="1370" y1="700" x2="1370" y2="712" stroke="#1c6fd6" stroke-width="2.5"/>
+<rect x="1364" y="712" width="12" height="36" rx="2" fill="#fff7e0" stroke="#222222" stroke-width="1.5"/>
+<text x="1358" y="734.0" font-size="11" text-anchor="end" fill="#222222" font-weight="normal" >1kΩ</text>
+<line x1="1370" y1="748" x2="1370" y2="768" stroke="#1c6fd6" stroke-width="2.5"/>
+<circle cx="1370" cy="768" r="4.5" fill="#1c6fd6"/>
+<polyline points="1370,768 1408,768 1408,860" fill="none" stroke="#1c6fd6" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="1408" y="878" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="bold" >chân 15</text>
+<text x="1408" y="892" font-size="11" text-anchor="middle" fill="#1c6fd6" font-weight="normal" >GPIO22</text>
+<line x1="1370" y1="768" x2="1370" y2="778" stroke="#222222" stroke-width="2"/>
+<rect x="1364" y="778" width="12" height="36" rx="2" fill="#fff7e0" stroke="#222222" stroke-width="1.5"/>
+<text x="1358" y="800.0" font-size="11" text-anchor="end" fill="#222222" font-weight="normal" >2kΩ</text>
+<line x1="1370" y1="814" x2="1370" y2="826" stroke="#222222" stroke-width="2"/>
+<line x1="1370" y1="826" x2="1370" y2="836" stroke="#222222" stroke-width="2"/>
+<line x1="1360" y1="836" x2="1380" y2="836" stroke="#222222" stroke-width="2"/>
+<line x1="1364" y1="840" x2="1376" y2="840" stroke="#222222" stroke-width="2"/>
+<line x1="1368" y1="844" x2="1372" y2="844" stroke="#222222" stroke-width="2"/>
+<text x="540" y="845" font-size="11" text-anchor="start" fill="#444" font-weight="normal" >⏚ = nối về thanh GND CHUNG</text>
+<text x="540" y="862" font-size="11" text-anchor="start" fill="#444" font-weight="normal" >Chỗ dây vòng qua thanh = không nối;</text>
+<text x="540" y="878" font-size="11" text-anchor="start" fill="#444" font-weight="normal" >chấm tròn = có nối.</text>
+<rect x="20" y="925" width="1460" height="330" rx="10" fill="#ffffff" stroke="#cfcac0" stroke-width="1.5"/>
+<text x="40" y="953" font-size="15" text-anchor="start" fill="#222222" font-weight="bold" >③ Nối thẳng vào Pi (không qua bản mạch)</text>
+<rect x="50" y="1005" width="120" height="120" rx="6" fill="#f4f4f4" stroke="#222222" stroke-width="1.5"/>
+<text x="110" y="1060" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold" >LOAD CELL</text>
+<text x="110" y="1077" font-size="10.5" text-anchor="middle" fill="#555" font-weight="normal" >(dưới thùng)</text>
+<rect x="270" y="990" width="150" height="150" rx="6" fill="#eef7ee" stroke="#3d8b48" stroke-width="2"/>
+<text x="345" y="1062" font-size="14" text-anchor="middle" fill="#222222" font-weight="bold" >HX711</text>
+<line x1="170" y1="1015" x2="270" y2="1015" stroke="#d62828" stroke-width="3"/>
+<text x="282" y="1019" font-size="11" text-anchor="start" fill="#222222" font-weight="bold" >E+</text>
+<text x="220" y="1010" font-size="10" text-anchor="middle" fill="#d62828" font-weight="normal" >đỏ</text>
+<line x1="170" y1="1045" x2="270" y2="1045" stroke="#222222" stroke-width="3"/>
+<text x="282" y="1049" font-size="11" text-anchor="start" fill="#222222" font-weight="bold" >E−</text>
+<text x="220" y="1040" font-size="10" text-anchor="middle" fill="#222222" font-weight="normal" >đen</text>
+<line x1="170" y1="1075" x2="270" y2="1075" stroke="#9a9a9a" stroke-width="3"/>
+<text x="282" y="1079" font-size="11" text-anchor="start" fill="#222222" font-weight="bold" >A−</text>
+<text x="220" y="1070" font-size="10" text-anchor="middle" fill="#666" font-weight="normal" >trắng</text>
+<line x1="170" y1="1105" x2="270" y2="1105" stroke="#2f9e44" stroke-width="3"/>
+<text x="282" y="1109" font-size="11" text-anchor="start" fill="#222222" font-weight="bold" >A+</text>
+<text x="220" y="1100" font-size="10" text-anchor="middle" fill="#2f9e44" font-weight="normal" >xanh lá</text>
+<text x="345" y="1132" font-size="10" text-anchor="middle" fill="#555" font-weight="normal" >B+ / B− bỏ trống</text>
+<text x="408" y="1019" font-size="11" text-anchor="end" fill="#222222" font-weight="bold" >VCC</text>
+<line x1="420" y1="1015" x2="470" y2="1015" stroke="#e8890c" stroke-width="3"/>
+<text x="476" y="1019" font-size="11.5" text-anchor="start" fill="#e8890c" font-weight="bold" >Pi chân 1 · 3V3</text>
+<text x="408" y="1049" font-size="11" text-anchor="end" fill="#222222" font-weight="bold" >GND</text>
+<line x1="420" y1="1045" x2="470" y2="1045" stroke="#222222" stroke-width="3"/>
+<text x="476" y="1049" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >Pi chân 9 · GND</text>
+<text x="408" y="1079" font-size="11" text-anchor="end" fill="#222222" font-weight="bold" >DT</text>
+<line x1="420" y1="1075" x2="470" y2="1075" stroke="#1c6fd6" stroke-width="3"/>
+<text x="476" y="1079" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >Pi chân 38 · GPIO20</text>
+<text x="408" y="1109" font-size="11" text-anchor="end" fill="#222222" font-weight="bold" >SCK</text>
+<line x1="420" y1="1105" x2="470" y2="1105" stroke="#1c6fd6" stroke-width="3"/>
+<text x="476" y="1109" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >Pi chân 40 · GPIO21</text>
+<text x="50" y="1170" font-size="11.5" text-anchor="start" fill="#e8890c" font-weight="bold" >HX711 dùng 3.3V (chân 1), KHÔNG dùng 5V: chân DT nối thẳng GPIO.</text>
+<text x="50" y="1188" font-size="11.5" text-anchor="start" fill="#444" font-weight="normal" >Đi dây HX711 riêng, xa dây servo để số cân ít nhiễu.</text>
+<text x="630" y="1004" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >Pi chân 29 · GPIO5</text>
+<line x1="745" y1="1000" x2="780" y2="1000" stroke="#1c6fd6" stroke-width="2.5"/>
+<rect x="780" y="993" width="44" height="14" rx="2" fill="#fff7e0" stroke="#222222" stroke-width="1.5"/>
+<text x="802" y="988" font-size="10.5" text-anchor="middle" fill="#222222" font-weight="normal" >330Ω</text>
+<line x1="824" y1="1000" x2="870" y2="1000" stroke="#1c6fd6" stroke-width="2.5"/>
+<polygon points="870,989 870,1011 892,1000" fill="#2f9e44" stroke="#222222" stroke-width="1.5"/>
+<line x1="893" y1="989" x2="893" y2="1011" stroke="#222222" stroke-width="2.5"/>
+<text x="881" y="984" font-size="10.5" text-anchor="middle" fill="#2f9e44" font-weight="bold" >LED XANH</text>
+<text x="866" y="1024" font-size="9.5" text-anchor="end" fill="#555" font-weight="normal" >chân dài</text>
+<text x="898" y="1024" font-size="9.5" text-anchor="start" fill="#555" font-weight="normal" >chân ngắn</text>
+<line x1="893" y1="1000" x2="1010" y2="1000" stroke="#222222" stroke-width="2.5"/>
+<circle cx="1010" cy="1000" r="4.5" fill="#222222"/>
+<text x="630" y="1064" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >Pi chân 31 · GPIO6</text>
+<line x1="745" y1="1060" x2="780" y2="1060" stroke="#1c6fd6" stroke-width="2.5"/>
+<rect x="780" y="1053" width="44" height="14" rx="2" fill="#fff7e0" stroke="#222222" stroke-width="1.5"/>
+<text x="802" y="1048" font-size="10.5" text-anchor="middle" fill="#222222" font-weight="normal" >330Ω</text>
+<line x1="824" y1="1060" x2="870" y2="1060" stroke="#1c6fd6" stroke-width="2.5"/>
+<polygon points="870,1049 870,1071 892,1060" fill="#d62828" stroke="#222222" stroke-width="1.5"/>
+<line x1="893" y1="1049" x2="893" y2="1071" stroke="#222222" stroke-width="2.5"/>
+<text x="881" y="1044" font-size="10.5" text-anchor="middle" fill="#d62828" font-weight="bold" >LED ĐỎ</text>
+<text x="866" y="1084" font-size="9.5" text-anchor="end" fill="#555" font-weight="normal" >chân dài</text>
+<text x="898" y="1084" font-size="9.5" text-anchor="start" fill="#555" font-weight="normal" >chân ngắn</text>
+<line x1="893" y1="1060" x2="1010" y2="1060" stroke="#222222" stroke-width="2.5"/>
+<circle cx="1010" cy="1060" r="4.5" fill="#222222"/>
+<text x="630" y="1134" font-size="11.5" text-anchor="start" fill="#1c6fd6" font-weight="bold" >Pi chân 37 · GPIO26</text>
+<line x1="755" y1="1130" x2="860" y2="1130" stroke="#1c6fd6" stroke-width="2.5"/>
+<rect x="860" y="1114" width="90" height="32" rx="6" fill="#fff2e0" stroke="#222222" stroke-width="1.5"/>
+<text x="905" y="1134" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold" >CÒI</text>
+<text x="866" y="1110" font-size="12" text-anchor="middle" fill="#d62828" font-weight="bold" >+</text>
+<text x="944" y="1110" font-size="12" text-anchor="middle" fill="#222222" font-weight="bold" >−</text>
+<line x1="950" y1="1130" x2="1010" y2="1130" stroke="#222222" stroke-width="2.5"/>
+<circle cx="1010" cy="1130" r="4.5" fill="#222222"/>
+<line x1="1010" y1="1000" x2="1010" y2="1180" stroke="#222222" stroke-width="3"/>
+<text x="1002" y="1196" font-size="11.5" text-anchor="end" fill="#222222" font-weight="bold" >Pi chân 30 · GND</text>
+<line x1="1010" y1="1180" x2="1010" y2="1186" stroke="#222222" stroke-width="3"/>
+<text x="630" y="1230" font-size="11.5" text-anchor="start" fill="#444" font-weight="normal" >LED: chân dài (+) về phía điện trở, chân ngắn về GND.</text>
+<circle cx="1135" cy="1030" r="30" fill="#eef3f8" stroke="#222222" stroke-width="2"/>
+<text x="1135" y="1035" font-size="11.5" text-anchor="middle" fill="#222222" font-weight="bold" >QUẠT</text>
+<line x1="1165" y1="1020" x2="1230" y2="1020" stroke="#d62828" stroke-width="3"/>
+<text x="1236" y="1024" font-size="11.5" text-anchor="start" fill="#d62828" font-weight="bold" >Pi chân 4 · 5V</text>
+<line x1="1165" y1="1042" x2="1230" y2="1042" stroke="#222222" stroke-width="3"/>
+<text x="1236" y="1046" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >Pi chân 6 · GND</text>
+<rect x="1095" y="1090" width="90" height="44" rx="6" fill="#f4f4f4" stroke="#222222" stroke-width="1.5"/>
+<text x="1140" y="1117" font-size="11.5" text-anchor="middle" fill="#222222" font-weight="bold" >WEBCAM</text>
+<line x1="1185" y1="1112" x2="1230" y2="1112" stroke="#555" stroke-width="4"/>
+<text x="1236" y="1116" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >cổng USB của Pi</text>
+<rect x="1095" y="1160" width="90" height="40" rx="6" fill="#f4f0ff" stroke="#7a5af8" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="1140" y="1184" font-size="11" text-anchor="middle" fill="#7a5af8" font-weight="bold" >CỬA (reed)</text>
+<line x1="1185" y1="1172" x2="1230" y2="1172" stroke="#7a5af8" stroke-width="2.5" stroke-dasharray="4 3"/>
+<text x="1236" y="1176" font-size="11.5" text-anchor="start" fill="#7a5af8" font-weight="bold" >Pi chân 36 · GPIO16</text>
+<line x1="1185" y1="1190" x2="1230" y2="1190" stroke="#222222" stroke-width="2.5" stroke-dasharray="4 3"/>
+<text x="1236" y="1194" font-size="11.5" text-anchor="start" fill="#222222" font-weight="bold" >GND (chân 25)</text>
+<text x="1095" y="1228" font-size="11" text-anchor="start" fill="#555" font-weight="normal" >Cửa: tùy chọn, đặt "door": 16 trong hardware.json</text>
+<rect x="20" y="1270" width="1460" height="195" rx="10" fill="#fff8e6" stroke="#e0b54a" stroke-width="1.5"/>
+<text x="40" y="1298" font-size="15" text-anchor="start" fill="#222222" font-weight="bold" >④ Lưu ý khi nối (bản mạch, không nguồn riêng)</text>
+<text x="40" y="1326" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Cục sạc của Pi:</tspan> chính hãng 5,1V 3A, dây USB-C ngắn. Mọi thứ đều ăn từ cục sạc này.</text>
+<text x="40" y="1352" font-size="12.5" fill="#222222"><tspan font-weight="bold">• J1 phải nối:</tspan> 2 thanh 5V thành 1; chân 2 của Pi cấp cho servo + 2 siêu âm.</text>
+<text x="40" y="1378" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Chân 4 + 6:</tspan> chỉ cho quạt.</text>
+<text x="40" y="1404" font-size="12.5" fill="#222222"><tspan font-weight="bold">• GND:</tspan> 4 dây song song từ chân 14, 20, 34, 39 vào thanh GND CHUNG.</text>
+<text x="40" y="1430" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Dây chân 2 và GND</tspan> ngắn, to (22AWG trở lên); dây Dupont 1 sợi chỉ chịu ~1A.</text>
+<text x="760" y="1326" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Tụ 1000µF:</tspan> ≥ 10V, sát đầu cắm servo; chân dài/+ vào 5V, vạch − vào GND.</text>
+<text x="760" y="1352" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Cắm ngược cực tụ</tspan> có thể phồng/nổ. Mỗi servo 1 tụ.</text>
+<text x="760" y="1378" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Thứ tự:</tspan> cắm bản mạch vào Pi TRƯỚC rồi mới cắm điện Pi (tụ hút dòng lúc mới cấp).</text>
+<text x="760" y="1404" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Trước khi cấp điện:</tspan> đo thông mạch thanh 5V – GND KHÔNG được kêu.</text>
+<text x="760" y="1430" font-size="12.5" fill="#222222"><tspan font-weight="bold">• Sau khi chạy:</tspan> vcgencmd get_throttled → 0x0 là ổn; có số 5 = sụt áp → cần nguồn riêng (NOI_DAY.md).</text>
+</svg>
