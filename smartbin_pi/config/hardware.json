@@ -3,7 +3,7 @@
     "trig": 23,
     "echo": 24,
     "servo_pan": 12,
-    "servo_tilt": 13,
+    "servo_tilt": 19,
     "led_ok": 5,
     "led_err": 6,
     "buzzer": 26,

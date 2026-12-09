@@ -2,8 +2,8 @@
 
 Xung servo do bộ PWM phần cứng của chip tạo (không rung như PWM phần mềm), điều khiển qua
 /sys/class/pwm, không cần thư viện hay daemon. Bật một lần: thêm vào /boot/firmware/config.txt
-    dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4
-rồi reboot (GPIO12 = kênh 0, GPIO13 = kênh 1). Đổi sang chân khác thì dùng 18/19, xem PIN_TO_PWM_CHANNEL.
+    dtoverlay=pwm-2chan,pin=12,func=4,pin2=19,func2=2
+rồi reboot (GPIO12 = kênh 0, GPIO19 = kênh 1). Chân khác: xem PIN_TO_PWM_CHANNEL (kênh 0: GPIO12/18, kênh 1: GPIO13/19; 12/13 dùng func=4, 18/19 dùng func=2).
 
 Logic điều khiển giống hệt tools/servo_test.py (bản đã test chạy ổn trên Pi):
 - khởi động: đặt thẳng từng servo về vị trí nghỉ (lần lượt, chờ 1.2 s mỗi cái), rồi chạy 1 chu trình
@@ -31,7 +31,7 @@ PWM_ROOT = Path("/sys/class/pwm")
 PWM_PERIOD_NS = 20_000_000  # 50 Hz
 PIN_TO_PWM_CHANNEL = {12: 0, 13: 1, 18: 0, 19: 1}  # chân có PWM phần cứng -> kênh
 OVERLAY_HINT = ("thêm vào /boot/firmware/config.txt rồi reboot:\n"
-                "    dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4")
+                "    dtoverlay=pwm-2chan,pin=12,func=4,pin2=19,func2=2")
 SERVO_KEYS = ("min_pulse_ms", "max_pulse_ms", "pan_rest", "tilt_rest", "tilt_delta", "tilt_sign",
               "pan_ms", "tilt_ms", "update_hz", "settle_s", "hold_s")
 MOVE_MS_RANGE = (50, 10000)
@@ -151,7 +151,7 @@ class SysfsPwm:
                 raise SystemExit(f"GPIO{pin} không có PWM phần cứng (dùng GPIO 12, 13, 18 hoặc 19)")
             channels[name] = PIN_TO_PWM_CHANNEL[pin]
         if len(set(channels.values())) != len(channels):
-            raise SystemExit("hai servo trùng kênh PWM phần cứng, dùng GPIO12 + GPIO13 (hoặc 18 + 19)")
+            raise SystemExit("hai servo trùng kênh PWM phần cứng, mỗi servo một kênh: (GPIO12 hoặc 18) + (GPIO13 hoặc 19)")
         for name, ch in channels.items():
             self.dirs[name] = self._open(ch)
 

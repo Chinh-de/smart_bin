@@ -70,7 +70,7 @@ Mỗi mối nối = các dây chụm lại, xoắn chặt, hàn thiếc, bọc c
 |---|---|---|
 | Đỏ (+) | mối M | mối M |
 | Nâu (−) | mối G1 | mối G1 |
-| Cam (tín hiệu) | Pi chân 32 · GPIO12 | Pi chân 33 · GPIO13 |
+| Cam (tín hiệu) | Pi chân 32 · GPIO12 | Pi chân 35 · GPIO19 |
 
 **Tụ 1000µF** (số volt in trên tụ ≥ 10V): hàn thẳng vào dây đỏ và nâu của mỗi servo, sát đầu cắm servo.
 Chân dài/+ vào dây đỏ, vạch − vào dây nâu. **Cắm ngược cực có thể phồng hoặc nổ.** Bọc co nhiệt từng chân tụ.
@@ -119,7 +119,7 @@ Cầu chia áp làm ngay ở đầu cảm biến (ECHO ra 5V, GPIO chỉ chịu 
 | 25 · GND | cửa (tùy chọn) | 16 · GPIO23 | SR04 khay TRIG |
 | 29 · GPIO5 | LED xanh | 18 · GPIO24 | SR04 khay ECHO (qua cầu chia áp) |
 | 31 · GPIO6 | LED đỏ | 20 · GND | mối G2 |
-| 33 · GPIO13 | Servo B tín hiệu | 30 · GND | LED xanh, LED đỏ, còi (−) |
+| 35 · GPIO19 | Servo B tín hiệu | 30 · GND | LED xanh, LED đỏ, còi (−) |
 | 37 · GPIO26 | Còi + | 32 · GPIO12 | Servo A tín hiệu |
 | 39 · GND | mối G1 | 34 · GND | mối G1 |
 | | | 36 · GPIO16 | cửa (tùy chọn) |

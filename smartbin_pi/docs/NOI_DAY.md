@@ -57,7 +57,7 @@ Chia bản mạch thành 3 thanh:
 |---|---|---|
 | Đỏ (+) | thanh 5V SERVO | thanh 5V SERVO |
 | Nâu (−) | thanh GND CHUNG | thanh GND CHUNG |
-| Cam (tín hiệu) | Pi chân 32 · GPIO12 | Pi chân 33 · GPIO13 |
+| Cam (tín hiệu) | Pi chân 32 · GPIO12 | Pi chân 35 · GPIO19 |
 
 Tụ 1000µF, mỗi servo 1 tụ, gắn ngay chỗ đầu cắm servo trên bản mạch:
 - Số volt in trên tụ ≥ 10V (6,3V chạy được nhưng sát giới hạn).
@@ -134,8 +134,8 @@ ECHO ── 1kΩ ──┬── GPIO
 | 30 | GND | GND chung của LED xanh, LED đỏ, còi |
 | 31 | GPIO6 | LED đỏ (qua 330Ω) |
 | 32 | GPIO12 | Servo A tín hiệu |
-| 33 | GPIO13 | Servo B tín hiệu |
 | 34 | GND | bản mạch, thanh GND CHUNG |
+| 35 | GPIO19 | Servo B tín hiệu |
 | 36 | GPIO16 | công tắc cửa (tùy chọn) |
 | 37 | GPIO26 | Còi + |
 | 38 | GPIO20 | HX711 DT |
