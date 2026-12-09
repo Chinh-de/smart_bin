@@ -464,6 +464,11 @@ def api_command(device_id):
         cmd = {"cmd": "update", "ref": d["ref"]}
         with rt.lock:
             rt.firmware = {"ref": d["ref"], "state": "queued", "steps": [], "ts": time.time()}
+    elif d.get("cmd") == "fetch":                 # trang chủ vừa mở: Pi git fetch ngay để biết có bản mới
+        with rt.lock:
+            if any(c.get("cmd") == "fetch" for c in rt.commands):
+                return jsonify(status="ok")
+        cmd = {"cmd": "fetch"}
     elif d.get("cmd") == "scale_tare":
         cmd = {"cmd": "scale_tare"}
     elif d.get("cmd") == "scale_calib" and isinstance(d.get("grams"), (int, float)) \

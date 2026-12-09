@@ -103,6 +103,13 @@ def start_fill(args, app, hw, ctl, servos, decider, fake_hx, uploader, log):
         return None
 
 
+def _fetch_cmd(uploader):
+    """Lệnh "fetch" từ web (mở trang chủ): chạy ngay ở luồng riêng, không chờ máy rảnh."""
+    from smartbin import firmware
+    threading.Thread(target=firmware.fetch_now, args=(uploader.nudge_heartbeat if uploader else None,),
+                     daemon=True, name="fw-fetch-now").start()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mock", action="store_true", help="giả lập cảm biến/servo/camera")
@@ -232,7 +239,7 @@ def main():
         remote = Remote(app["server_url"], app["api_key"], app["device_id"], sensor, hw["servo"], ctl.hw,
                         decider, args.config,
                         on_command=lambda c: scale.command(c) if scale and str(c.get("cmd", "")).startswith("scale_")
-                        else ctl.command(c))
+                        else _fetch_cmd(uploader) if c.get("cmd") == "fetch" else ctl.command(c))
     if (args.keyboard or args.bench) and not args.mock:   # --mock đã dùng Enter để đặt/lấy vật
         threading.Thread(target=_keyboard_trigger, args=(ctl.manual,), daemon=True, name="keys").start()
     signal.signal(signal.SIGTERM, _on_sigterm)

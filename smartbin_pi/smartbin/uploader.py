@@ -28,6 +28,7 @@ class Uploader:
         self.heartbeat_s = heartbeat_s
         self.started = time.time()
         self._wake = threading.Event()
+        self._hb = threading.Event()          # nudge_heartbeat(): gửi heartbeat ngay, không chờ heartbeat_s
         self._stop = threading.Event()
         threading.Thread(target=self._send_loop, daemon=True, name="uploader").start()
         threading.Thread(target=self._heartbeat_loop, daemon=True, name="heartbeat").start()
@@ -108,12 +109,18 @@ class Uploader:
                 else:
                     log.warning("Không gửi được heartbeat tới %s: %s", self.url, why)
                 ok_before = ok
-            if self._stop.wait(self.heartbeat_s):
+            self._hb.wait(self.heartbeat_s)
+            self._hb.clear()
+            if self._stop.is_set():
                 return
+
+    def nudge_heartbeat(self):
+        self._hb.set()
 
     def close(self):
         self._stop.set()
         self._wake.set()
+        self._hb.set()
 
 
 def _cpu_temp():

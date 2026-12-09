@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, CircleDashed, Cpu, Download, Home, Loader2, Ruler, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, Cpu, Download, Home, Loader2, Ruler, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
 import { api, type ConfigField, type FirmwareStep } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { classVi, dateTime, num } from '../lib/format'
@@ -109,8 +109,17 @@ function Technical() {
         <Firmware />
       </Card>
       <Card>
-        <CardTitle icon={SlidersHorizontal}>Thông số thiết bị</CardTitle>
-        <ConfigForm keys={notClassify} confirmText="Gửi thông số mới xuống thùng rác? Máy áp dụng ngay, lưu vào config/local.json." />
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-muted [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal aria-hidden size={16} />
+            Thông số thiết bị
+            <Badge>Nâng cao</Badge>
+            <ChevronDown aria-hidden size={18} className="ml-auto text-muted transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="mt-4">
+            <ConfigForm keys={notClassify} confirmText="Gửi thông số mới xuống thùng rác? Máy áp dụng ngay, lưu vào config/local.json." />
+          </div>
+        </details>
       </Card>
     </div>
   )

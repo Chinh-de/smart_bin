@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowRight, Camera, CircleCheck, Download, Inbox, Scale, Sparkles, Video, VideoOff } from 'lucide-react'
 import { api } from '../lib/api'
@@ -23,6 +24,10 @@ export function Overview() {
     refetchInterval: 3000,
   })
 
+  const online = !!o?.online
+  useEffect(() => {          // mở / tải lại trang chủ: bảo thùng rác git fetch ngay để biết có bản firmware mới
+    if (device && online) api.command(device, { cmd: 'fetch' }).catch(() => {})
+  }, [device, online])
   const cfg = useQuery({ queryKey: ['config', device], queryFn: () => api.config(device!), enabled: !!device, refetchInterval: 3000 })
   const streamOn = String(cfg.data?.values?.['hw.stream_on'] ?? '1') !== '0'
   const streamAvail = cfg.data?.values != null && 'hw.stream_on' in cfg.data.values

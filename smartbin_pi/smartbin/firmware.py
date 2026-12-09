@@ -13,6 +13,7 @@ import logging
 import re
 import subprocess
 import sys
+import threading
 
 from smartbin import ROOT
 
@@ -38,16 +39,33 @@ def git(*args, check=True, timeout=120):
     return r.stdout.strip()
 
 
-def fetch_loop(stop, every_s=600):
+def fetch_loop(stop, every_s=30):
     """Chạy ở luồng nền: git fetch định kỳ để version()["latest"] (sha mới nhất của nhánh trên origin) luôn mới,
     web dựa vào đó báo "có bản mới". Lỗi mạng bỏ qua."""
-    wait = 30                         # lần đầu sớm, để web có số "mới nhất" ngay sau khi khởi động
+    wait = 10                         # lần đầu sớm, để web có số "mới nhất" ngay sau khi khởi động
     while not stop.wait(wait):
         wait = every_s
         try:
             git("fetch", "origin", "--prune", timeout=90)
         except Exception as e:
             log.debug("fetch định kỳ lỗi: %s", e)
+
+
+_fetch_lock = threading.Lock()
+
+
+def fetch_now(done=None):
+    """Web vừa mở trang chủ: git fetch ngay (bỏ qua nếu đang có lần fetch chạy), xong gọi done() (gửi heartbeat)."""
+    if not _fetch_lock.acquire(blocking=False):
+        return
+    try:
+        git("fetch", "origin", "--prune", timeout=60)
+    except Exception as e:
+        log.debug("fetch theo yêu cầu lỗi: %s", e)
+    finally:
+        _fetch_lock.release()
+    if done:
+        done()
 
 
 def version():
