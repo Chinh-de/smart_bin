@@ -58,7 +58,8 @@
 
   "trigger_mode": "hand",
   "stream_on": 1,
-  "trigger_cm": 20,
+  "trigger_cm": 16,
+  "hand_pings": 3,
   "clear_cm": 25,
   "near_hold_ms": 3000,
   "distance_window_ms": 500,

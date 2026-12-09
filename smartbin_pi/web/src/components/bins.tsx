@@ -73,19 +73,17 @@ export function BinCard({ bin, fill, grams }: { bin: BinInfo; fill: Fill | null 
           ))}
         </ul>
       )}
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-auto pt-3 text-center text-xs text-muted">
         {bin.today} lượt hôm nay{on ? ` · ${bin.since_empty} lượt từ lần đổ trước` : ''}
       </p>
     </BinShell>
   )
-  if (!on)
-    return (
-      <div className="h-full opacity-80" title="Thùng này chưa lắp cảm biến độ đầy và cân">
-        {shell}
-      </div>
-    )
   return (
-    <Link to={`/thung/${bin.id}`} className="block h-full transition-transform duration-150 hover:-translate-y-0.5">
+    <Link
+      to={`/thung/${bin.id}`}
+      title={on ? undefined : 'Thùng này chưa lắp cảm biến độ đầy và cân'}
+      className={cx('block h-full transition-transform duration-150 hover:-translate-y-0.5', !on && 'opacity-80')}
+    >
       {shell}
     </Link>
   )

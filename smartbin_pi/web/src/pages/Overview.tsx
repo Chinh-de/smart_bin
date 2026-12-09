@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowRight, Camera, CircleCheck, Download, Inbox, Scale, Sparkles, Video, VideoOff } from 'lucide-react'
 import { api } from '../lib/api'
@@ -99,7 +99,7 @@ export function Overview() {
         <Card flush className="lg:col-span-2">
           <div className="relative aspect-video bg-[#171c18]">
             {streamOn && (o.live || o.online) ? (
-              <img src={`/stream/${o.device}.mjpg`} alt="Hình trực tiếp từ camera buồng chụp" className="size-full object-contain" />
+              <LiveVideo device={o.device} live={!!o.live} />
             ) : (
               <div className="grid size-full place-items-center text-center text-sm text-[#c9cfc3]">
                 <div>
@@ -118,9 +118,10 @@ export function Overview() {
           <WeightCard />
           <Card>
             <CardTitle icon={CircleCheck}>Hôm nay</CardTitle>
-            <dl className="grid grid-cols-2 gap-2">
+            <dl className="grid grid-cols-3 gap-2">
               <Stat label="Tổng lượt" value={o.today?.total ?? 0} />
               <Stat label="Phân loại" value={o.today?.ok ?? 0} />
+              <Stat label="Lỗi kẹt" value={o.today?.error ?? 0} tone={o.today?.error ? 'bad' : undefined} />
             </dl>
           </Card>
         </div>
@@ -218,6 +219,18 @@ function OverviewSkeleton() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40" />)}</div>
     </div>
   )
+}
+
+/** Ảnh MJPEG: mỗi lần nối dùng địa chỉ mới (trình duyệt hay dùng lại khung cũ đã lưu -> đứng hình);
+    chưa thấy trực tiếp thì nối lại mỗi 5 s. */
+function LiveVideo({ device, live }: { device: string; live: boolean }) {
+  const [conn, setConn] = useState(() => Date.now())
+  useEffect(() => {
+    if (live) return
+    const t = setInterval(() => setConn(Date.now()), 5000)
+    return () => clearInterval(t)
+  }, [live])
+  return <img key={conn} src={`/stream/${device}.mjpg?t=${conn}`} alt="Hình trực tiếp từ camera buồng chụp" className="size-full object-contain" />
 }
 
 function StreamToggle({ device, on }: { device: string; on: boolean }) {

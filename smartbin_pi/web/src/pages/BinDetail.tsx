@@ -80,9 +80,16 @@ export function BinDetail() {
   if (!bin) return <Card><Empty icon={Inbox} title={`Không có thùng ${id}`} /></Card>
   if (!bin.monitored)
     return (
-      <Card>
-        <Empty icon={Lock} title={`Thùng ${bin.name} chưa lắp cảm biến`}>Thùng này chưa lắp cảm biến độ đầy và cân nên chưa có số liệu chi tiết (_).</Empty>
-      </Card>
+      <>
+        <Link to="/" className="mb-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">
+          <ArrowLeft aria-hidden size={16} /> Tổng quan
+        </Link>
+        <Card>
+          <Empty icon={Lock} title={`Thùng ${bin.name} chưa lắp cảm biến`}>
+            Thùng này chưa lắp cảm biến độ đầy và cân nên chưa có số liệu chi tiết (_). Hôm nay: {bin.today} lượt.
+          </Empty>
+        </Card>
+      </>
     )
 
   const isScale = o.scale_bin === id

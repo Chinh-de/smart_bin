@@ -51,6 +51,7 @@ BASE_FIELDS = [
     ("Servo: góc", "servo.max_pulse_ms", "Xung 180° (ms)", _num(0.5, 2.5, 0.01)),
     ("Phát hiện vật", "hw.trigger_mode", "Cách kích hoạt", _sel("hand", "object")),
     ("Phát hiện vật", "hw.trigger_cm", "Ngưỡng có vật (cm)", _num(1, 200, 0.5)),
+    ("Phát hiện vật", "hw.hand_pings", "Chế độ tay: số lần đo gần để nhận là tay (0 = dùng trung vị)", _num(0, 8, 1, True)),
     ("Phát hiện vật", "hw.clear_cm", "Ngưỡng khay trống (cm)", _num(1, 200, 0.5)),
     ("Phát hiện vật", "hw.stable_ms", "Ổn định / rút tay (ms)", _num(0, 10000, 50, True)),
     ("Phát hiện vật", "hw.near_hold_ms", "Vật to: chờ (ms, 0 = tắt)", _num(0, 20000, 100, True)),

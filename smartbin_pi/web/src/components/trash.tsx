@@ -140,7 +140,7 @@ export function BinShell({
       />
       {/* thân: lớp ngoài là viền, lớp trong là nền */}
       <div className="relative mt-2 flex flex-1 flex-col" style={{ clipPath: TAPER, background: edge, padding: 3, borderRadius: '0 0 22px 22px' }}>
-        <div className="relative flex-1 overflow-hidden bg-surface" style={{ clipPath: TAPER, borderRadius: '0 0 20px 20px' }}>
+        <div className="relative flex flex-1 flex-col overflow-hidden bg-surface" style={{ clipPath: TAPER, borderRadius: '0 0 20px 20px' }}>
           {/* gân thùng */}
           <div
             aria-hidden
@@ -159,7 +159,7 @@ export function BinShell({
               </svg>
             </div>
           )}
-          <div className="relative px-5 pb-6 pt-4">{children}</div>
+          <div className="relative flex flex-1 flex-col px-5 pb-6 pt-4">{children}</div>
         </div>
       </div>
     </div>

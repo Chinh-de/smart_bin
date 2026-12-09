@@ -200,7 +200,9 @@ class Controller:
             if self._poll_common(st):
                 return
             d = self.sensor.distance_cm()
-            near, far = d < trig, d > clear
+            count = getattr(self.sensor, "near_pings", None)        # cảm biến giả không có: dùng trung vị
+            k = self.hw.get("hand_pings", 3)
+            near, far = count(trig) >= k if count and k else d < trig, d > clear
             now = time.time()
             if "hand_since" not in st:
                 if far:
