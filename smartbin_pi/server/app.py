@@ -193,6 +193,20 @@ def api_weights():
     return jsonify([dict(r) for r in reversed(rows)])
 
 
+def count_by_bin(con, where, args):
+    """Gộp theo SỐ thùng (đổi tên thùng không tách thành nhiều dòng); tên lấy theo cấu hình thùng rác đang gửi lên,
+    chưa có thì theo sự kiện mới nhất của thùng đó."""
+    names = {r["bin_id"]: r["bin_name"] for r in con.execute(
+        "SELECT bin_id, bin_name FROM events WHERE bin_id IS NOT NULL ORDER BY ts")}
+    with RT_LOCK:
+        for rt in RT.values():
+            names.update({b["id"]: b["name"] for b in rt.bins or []})
+    rows = con.execute(f"""SELECT bin_id, CASE WHEN bin_id IS NULL THEN
+            CASE result WHEN 'REJECT' THEN 'Từ chối' ELSE 'Lỗi' END END AS other, COUNT(*) AS n
+        FROM events {where} GROUP BY bin_id, other ORDER BY n DESC""", args)
+    return [{"k": r["other"] or names.get(r["bin_id"]) or f"Thùng {r['bin_id']}", "n": r["n"]} for r in rows]
+
+
 def compute_stats(date=None):
     con = get_db()
     where, args = ("WHERE substr(ts, 1, 10) = ?", [date]) if date else ("", [])
@@ -208,9 +222,7 @@ def compute_stats(date=None):
     return {
         "total": tot["n"], "wrong": tot["wrong"] or 0, "reject": tot["rej"] or 0, "error": tot["err"] or 0, "uncertain": tot["unc"] or 0,
         "avg_inference_ms": round(tot["inf"] or 0, 1), "avg_total_ms": round(tot["total"] or 0),
-        "by_bin": [dict(r) for r in con.execute(
-            f"""SELECT COALESCE(bin_name, CASE result WHEN 'REJECT' THEN 'Từ chối' ELSE 'Lỗi' END) AS k,
-                COUNT(*) AS n FROM events {where} GROUP BY k ORDER BY n DESC""", args)],
+        "by_bin": count_by_bin(con, where, args),
         "by_class": group("top_class"),
         "by_hour": group("substr(ts, 12, 2)"),
         "by_day": [dict(r) for r in con.execute(

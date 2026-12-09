@@ -6,7 +6,7 @@ tools/calibrate.py (lệnh f).
 
 Quy tắc (docs/NGHIEP_VU.md, R5-R9):
 - chỉ đo khi máy rảnh (servo đứng yên, không có lượt bỏ rác) -> không đo trúng rác đang rơi;
-- rác không tự biến mất: % chỉ TĂNG khi giá trị mới giữ ổn định rise_s giây; giảm lặt vặt là nhiễu -> bỏ;
+- % tăng hay giảm đều chỉ đổi khi giá trị mới giữ rise_s giây (lọc tay che, rác đang rơi, đo nhiễu);
 - % tụt từ > 50 xuống < 10 và giữ empty_s giây -> coi là vừa đổ thùng (báo "emptied" lên server), về 0;
 - rút thùng ra đổ: % < 10 VÀ cân ổn định ở mức âm quá removed_g (cân đã tare cùng thùng) trong removed_s giây
   -> cũng là 1 lượt đổ; chỉ tính lại sau khi thùng đã được đặt vào (cân hết âm);
@@ -85,7 +85,10 @@ class FillTracker:
         elif self.pct > 50 and pct < 10:             # tụt mạnh: nghi đổ thùng
             key = "empty"
             hold = c.get("empty_s", DEFAULTS["empty_s"])
-        else:                                        # giảm nhỏ / đứng yên: nhiễu, giữ số cũ
+        elif pct < self.pct - 2:                     # giảm: rác xẹp, lấy bớt, hoặc số cũ sai -> cũng phải giữ rise_s
+            key = "down"
+            hold = c.get("rise_s", DEFAULTS["rise_s"])
+        else:                                        # đứng yên: giữ số cũ
             self._cand, self._cand_since = None, None
             return
         if self._cand != key:
