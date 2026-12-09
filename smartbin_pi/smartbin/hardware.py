@@ -1,4 +1,4 @@
-"""Cảm biến HC-SR04, đèn buồng chụp, LED, còi, công tắc cửa trên Raspberry Pi (gpiozero).
+"""Cảm biến HC-SR04, LED, còi, công tắc cửa trên Raspberry Pi (gpiozero).
 Servo không ở đây: dùng PWM phần cứng qua smartbin/servo.py."""
 import logging
 import statistics
@@ -164,16 +164,12 @@ class UltrasonicSensor:
 
 
 class Indicators:
-    """Đèn LED trần buồng chụp (qua transistor), LED xanh/đỏ, còi."""
+    """LED xanh/đỏ, còi."""
 
     def __init__(self, pins):
-        self.light_led = LED(pins["light"])
         self.led_ok = LED(pins["led_ok"])
         self.led_err = LED(pins["led_err"])
         self.buzzer = Buzzer(pins["buzzer"])
-
-    def light(self, on):
-        self.light_led.value = on
 
     def ok_blink(self):
         self.led_ok.blink(on_time=0.3, off_time=0.2, n=2)
@@ -192,7 +188,7 @@ class Indicators:
         self.led_err.value = on
 
     def close(self):
-        for d in (self.light_led, self.led_ok, self.led_err, self.buzzer):
+        for d in (self.led_ok, self.led_err, self.buzzer):
             d.close()
 
 

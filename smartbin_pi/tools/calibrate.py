@@ -1,4 +1,4 @@
-"""Hiệu chỉnh buồng chụp trên Pi: khoảng cách siêu âm, đèn, khung hình webcam, công tắc cửa.
+"""Hiệu chỉnh buồng chụp trên Pi: khoảng cách siêu âm, khung hình webcam, công tắc cửa.
 (Góc servo chỉnh bằng tools/servo_test.py.)
 
     python tools/calibrate.py
@@ -7,8 +7,7 @@ Lệnh:
     w         in khoảng cách liên tục (realtime), Ctrl+C để dừng
     f         cảm biến độ đầy thùng: in liên tục khoảng cách + % đầy, Ctrl+C để dừng
     fe / ff   đo 10 lần lúc thùng TRỐNG / lúc rác tới vạch ĐẦY -> in empty_cm / full_cm để ghi vào hardware.json
-    l         bật/tắt đèn buồng chụp
-    s         chụp 1 ảnh webcam (bật đèn) -> calib.jpg, vẽ ô vuông giữa là vùng model nhìn thấy
+    s         chụp 1 ảnh webcam -> calib.jpg, vẽ ô vuông giữa là vùng model nhìn thấy
     c         đọc công tắc cửa (nếu pins.door khác null)
     q         thoát
 Ghi trigger_cm / clear_cm vào config/hardware.json."""
@@ -18,19 +17,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from smartbin import ROOT, load_config                                  # noqa: E402
-from smartbin.hardware import DoorSwitch, Indicators, UltrasonicSensor  # noqa: E402
+from smartbin.hardware import DoorSwitch, UltrasonicSensor  # noqa: E402
 
 
 def main():
     cfg = load_config()
     hw, app = cfg["hw"], cfg["app"]
-    ind = Indicators(hw["pins"])
     sensor = UltrasonicSensor(hw["pins"]["trig"], hw["pins"]["echo"])
     door = DoorSwitch(hw["pins"]["door"]) if hw["pins"].get("door") is not None else None
     fill_sensor = None
     if hw["pins"].get("fill_trig") is not None:
         fill_sensor = UltrasonicSensor(hw["pins"]["fill_trig"], hw["pins"]["fill_echo"], 1000)
-    light = False
     print(__doc__)
     try:
         while True:
@@ -58,17 +55,11 @@ def main():
                         time.sleep(0.1)
                 except KeyboardInterrupt:
                     print()
-            elif k == "l":
-                light = not light
-                ind.light(light)
             elif k == "s":
                 import cv2
                 from smartbin.camera import UsbCamera
                 cam = UsbCamera(app["camera_index"], app["camera_width"], app["camera_height"])
-                ind.light(True)
-                time.sleep(hw["light_warmup_ms"] / 1000)
                 img = cam.capture(1)[0]
-                ind.light(light)
                 cam.close()
                 h, w = img.shape[:2]
                 s = min(h, w)

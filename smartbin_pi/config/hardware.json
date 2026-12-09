@@ -4,7 +4,6 @@
     "echo": 24,
     "servo_pan": 12,
     "servo_tilt": 13,
-    "light": 27,
     "led_ok": 5,
     "led_err": 6,
     "buzzer": 26,
@@ -68,7 +67,6 @@
   "stable_ms": 500,
   "miss_ms": 400,
   "settle_ms": 500,
-  "light_warmup_ms": 200,
   "check_ms": 500,
   "cooldown_ms": 1500,
   "error_clear_s": 3

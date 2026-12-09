@@ -36,7 +36,7 @@ def setup_logging(data_dir, verbose):
 
 def _on_sigterm(*_):
     signal.signal(signal.SIGTERM, signal.SIG_IGN)   # SIGTERM lần 2 không được cắt ngang lúc đưa servo về nghỉ
-    raise KeyboardInterrupt        # systemctl stop gửi SIGTERM: đi qua khối finally để tắt đèn, đưa servo về nghỉ
+    raise KeyboardInterrupt        # systemctl stop gửi SIGTERM: đi qua khối finally để đưa servo về nghỉ
 
 
 def _keyboard_trigger(event):
@@ -180,7 +180,7 @@ def main():
         from smartbin.mock import MockIndicators, NullSensor, attach_mock_servo
         sensor = NullSensor()
         camera = UsbCamera(app["camera_index"], app["camera_width"], app["camera_height"])
-        ind = MockIndicators()       # servo/đèn/còi chỉ in ra màn hình
+        ind = MockIndicators()       # servo/LED/còi chỉ in ra màn hình
         attach_mock_servo(servos, sensor)
         log.warning("Chế độ --bench: không dùng siêu âm/servo, chỉ nhận diện bằng webcam")
     else:

@@ -88,9 +88,6 @@ class MockCamera:
 
 
 class MockIndicators:
-    def light(self, on):
-        print(f">>> đèn buồng chụp {'BẬT' if on else 'TẮT'}")
-
     def ok_blink(self):
         print(">>> LED xanh nháy")
 

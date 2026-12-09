@@ -289,12 +289,7 @@ class Controller:
         self._sleep_ms("settle_ms")
 
         self._set("CAPTURE")
-        self.ind.light(True)
-        try:
-            self._sleep_ms("light_warmup_ms")
-            frames = self.camera.capture(self.app["n_frames"], self.app["frame_interval_ms"])
-        finally:
-            self.ind.light(False)
+        frames = self.camera.capture(self.app["n_frames"], self.app["frame_interval_ms"])
         distance = round(self.sensor.distance_cm(), 1)
         log.info("Khoảng cách lúc chụp: %s cm%s", distance, self._sensor_detail())
 

@@ -1,6 +1,6 @@
 # Smartbin trên Raspberry Pi 4
 
-Thùng rác 4 ngăn (thiết kế: `../smartbin_4thung.html`). Đặt rác lên khay qua cửa trước → HC-SR04 phát hiện, chờ vật nằm yên → bật đèn, webcam chụp 5 khung → model TFLite phân loại 10 lớp → servo A xoay khay sang 45°/135°, servo B lật khay đổ rác vào 1 trong 4 thùng → khay về nghỉ, siêu âm kiểm tra khay đã trống (còn vật thì lật lại 1 lần, vẫn còn thì báo lỗi kẹt) → ghi log và gửi ảnh + thông tin lên web server (chạy ngay trên Pi).
+Thùng rác 4 ngăn (thiết kế: `../smartbin_4thung.html`). Đặt rác lên khay qua cửa trước → HC-SR04 phát hiện, chờ vật nằm yên → webcam chụp 5 khung → model TFLite phân loại 10 lớp → servo A xoay khay sang 45°/135°, servo B lật khay đổ rác vào 1 trong 4 thùng → khay về nghỉ, siêu âm kiểm tra khay đã trống (còn vật thì lật lại 1 lần, vẫn còn thì báo lỗi kẹt) → ghi log và gửi ảnh + thông tin lên web server (chạy ngay trên Pi).
 
 | Thùng | Loại | Lớp | Servo A (ngang) | Servo B (lật) |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ smartbin_pi/
 ├── main.py                 # chương trình điều khiển thùng rác
 ├── config/                 # app.json, hardware.json (chân GPIO, góc, thời gian), bins.json (lớp → thùng)
 ├── models/                 # chép model_int8.tflite + labels.json từ Kaggle vào đây
-├── smartbin/               # classifier, decider, camera, servo (2 servo PWM phần cứng), hardware (siêu âm, đèn, LED, còi, cửa), controller, uploader, mock
+├── smartbin/               # classifier, decider, camera, servo (2 servo PWM phần cứng), hardware (siêu âm, LED, còi, cửa), controller, uploader, mock
 ├── tools/                  # test_image.py, calibrate.py, servo_test.py, loadcell_test.py
 ├── server/                 # web server Flask + SQLite
 └── systemd/                # tự khởi động khi bật nguồn
@@ -31,7 +31,6 @@ smartbin_pi/
 | HC-SR04 ECHO | GPIO24 **qua cầu chia áp**: ECHO → 1 kΩ → GPIO24 → 2 kΩ → GND |
 | Servo A, xoay ngang (tín hiệu) | GPIO12 (PWM0 phần cứng) |
 | Servo B, lật khay (tín hiệu) | GPIO13 (PWM1 phần cứng) |
-| Đèn LED trần buồng chụp (qua 2N2222) | GPIO27 |
 | LED xanh / LED đỏ (qua điện trở 330 Ω) | GPIO5 / GPIO6 |
 | Buzzer | GPIO26 |
 | Công tắc cửa hông (tùy chọn) | GPIO16 ↔ GND, đặt `"door": 16` trong `hardware.json`. Nhiều cửa thì nối các reed **nối tiếp** (cửa nào mở cũng làm hở mạch) |
@@ -65,7 +64,7 @@ Chép từ output Kaggle vào `models/`: `model_int8.tflite`, `labels.json` (và
 # model: phân loại ảnh có sẵn, in top-3, thùng và thời gian suy luận
 .venv/bin/python tools/test_image.py anh_mau/
 
-# buồng chụp: đo khoảng cách khay, bật đèn, chụp thử khung hình, đọc công tắc cửa
+# buồng chụp: đo khoảng cách khay, chụp thử khung hình, đọc công tắc cửa
 .venv/bin/python tools/calibrate.py
 
 # cơ cấu 2 servo (ngang chọn bên 45°/135° + dọc nghiêng đổ) cho 4 thùng: nhập 1..4 để thử
@@ -99,7 +98,7 @@ không dội vào thành); `fe` lúc thùng trống, `ff` lúc rác tới vạch
 (`empty_cm`, `full_cm`) hoặc chỉnh trên web (Cài đặt → Kỹ thuật).
 
 1. `d` khi khay trống, rồi `d` khi đặt một vật nhỏ. Đặt `trigger_cm` nằm giữa hai giá trị, `clear_cm` lớn hơn `trigger_cm` 2–3 cm.
-2. `s` chụp thử `calib.jpg` (có bật đèn) để chỉnh camera: khay nằm trong ô vuông đỏ (vùng model nhìn thấy), nền trắng, ảnh nét.
+2. `s` chụp thử `calib.jpg` để chỉnh camera: khay nằm trong ô vuông đỏ (vùng model nhìn thấy), nền trắng, ảnh nét.
 
 ## 4. Chạy
 
@@ -176,12 +175,12 @@ SMARTBIN_DATA=dev_data python app.py    # chạy server trên dữ liệu giả
 
 Có thể chạy thêm `python main.py --mock --images <thư mục ảnh> --config <bản sao config trỏ server_url vào server thử>` để có video/cân/siêu âm giả.
 
-Nhấn **Enter** = đặt / lấy vật trên khay; mỗi lần "chụp" lấy 1 ảnh trong thư mục; servo, đèn, còi in ra màn hình.
+Nhấn **Enter** = đặt / lấy vật trên khay; mỗi lần "chụp" lấy 1 ảnh trong thư mục; servo, còi in ra màn hình.
 Trên Pi thật, thêm `--keyboard` để nhấn **Enter** chạy nhận diện ngay (ngoài siêu âm), tiện test khi chưa gắn hoặc chưa chỉnh cảm biến:
 `python main.py --keyboard --no-upload`. Enter bấm lúc đang xử lý sẽ bị bỏ, không dồn thành lượt sau.
 
 Chưa nối siêu âm/servo mà chỉ muốn thử nhận diện bằng webcam thật: `python main.py --bench --no-upload`
-(webcam + model thật; siêu âm, servo, đèn, còi được giả lập và in ra màn hình; nhấn **Enter** để chụp; không cần gpiozero).
+(webcam + model thật; siêu âm, servo, còi được giả lập và in ra màn hình; nhấn **Enter** để chụp; không cần gpiozero).
 
 
 **Cân:** `main.py` đọc load cell HX711 (chân `hx711_dt`/`hx711_sck`) ở luồng nền, đổi ra gram theo `config/loadcell.json`
