@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, CircleDashed, Cpu, Download, Home, Loader2, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, CircleDashed, Cpu, Download, Home, Loader2, Ruler, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
 import { api, type ConfigField, type FirmwareStep } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { classVi, dateTime, num } from '../lib/format'
@@ -97,6 +97,10 @@ function Technical() {
         <ServoTest />
       </Card>
       <Card>
+        <CardTitle icon={Ruler}>Siêu âm (giá trị hiện tại)</CardTitle>
+        <UltrasonicLive />
+      </Card>
+      <Card>
         <CardTitle icon={Scale}>Cân</CardTitle>
         <ScaleTools />
       </Card>
@@ -143,6 +147,39 @@ function ServoTest() {
         Khay sẽ xoay và lật. Giữ tay và đồ vật tránh xa khay.
       </Confirm>
     </>
+  )
+}
+
+function UltrasonicLive() {
+  const { overview } = useDevice()
+  const t = overview?.distance
+  const f = overview?.fill
+  const fillOk = f && f.fresh && f.distance_cm != null
+  const rows = [
+    {
+      name: 'Khay (phát hiện vật)',
+      cm: t?.cm,
+      note: t ? `ngưỡng có vật < ${t.trigger_cm ?? '?'} cm · khay trống > ${t.clear_cm ?? '?'} cm` : '',
+    },
+    {
+      name: 'Độ đầy thùng',
+      cm: fillOk ? f.distance_cm : null,
+      note: f ? `trống ${f.empty_cm ?? '?'} cm · đầy ${f.full_cm ?? '?'} cm${f.pct != null ? ` · ${num(f.pct, 1)}% đầy` : ''}` : '',
+    },
+  ]
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      {rows.map((r) => (
+        <div key={r.name} className="rounded-xl bg-sunken p-4">
+          <p className="text-sm text-muted">{r.name}</p>
+          <p className="tabular font-serif text-3xl font-semibold">{r.cm != null ? `${num(r.cm, 1)} cm` : 'không có số'}</p>
+          {r.note && <p className="mt-1 text-xs text-muted">{r.note}</p>}
+        </div>
+      ))}
+      <p className="text-xs text-muted md:col-span-2">
+        Cập nhật mỗi giây. &quot;Không có số&quot; nghĩa là cảm biến không nhận được tiếng vang, thùng rác mất kết nối hoặc chưa gửi số gần đây (độ đầy chỉ đo khi khay đang chờ vật).
+      </p>
+    </div>
   )
 }
 
