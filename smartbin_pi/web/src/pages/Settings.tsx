@@ -291,13 +291,22 @@ function Firmware() {
         <details className="text-sm">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">Lịch sử cập nhật</summary>
           <ul className="mt-2 divide-y divide-line">
-            {q.data.history.map((h, i) => (
-              <li key={i} className="flex items-center gap-3 py-2">
-                <span className="w-32">{dateTime(h.ts)}</span>
-                <span className="flex-1">{h.ref}</span>
-                <Badge tone={h.status === 'ok' ? 'good' : 'bad'}>{h.status === 'ok' ? 'Thành công' : 'Thất bại'}</Badge>
-              </li>
-            ))}
+            {q.data.history.map((h, i) => {
+              const ok = h.status === 'ok'
+              const desc = ok
+                ? h.log.find((s) => s.step === 'checkout')?.text.replace(/^đã chuyển sang\s+\S+\s*/, '')
+                : [...h.log].reverse().find((s) => s.ok === false)?.text
+              return (
+                <li key={i} className="flex items-start gap-3 py-2">
+                  <span className="w-32 shrink-0 text-muted">{dateTime(h.ts)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium">{h.ref ?? 'không rõ nhánh'}</span>
+                    {desc && <span className="block text-pretty text-muted">{desc.replace(/^(\w{7,}):\s*/, '$1 · ')}</span>}
+                  </span>
+                  <Badge tone={ok ? 'good' : 'bad'}>{ok ? 'Thành công' : 'Thất bại'}</Badge>
+                </li>
+              )
+            })}
           </ul>
         </details>
       )}

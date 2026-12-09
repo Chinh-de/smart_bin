@@ -89,7 +89,8 @@ def update(ref, report):
             report("stash", True, "đã cất thay đổi riêng của máy (cấu hình)")
 
         git("checkout", "-B", ref, f"origin/{ref}")
-        report("checkout", True, f"đã chuyển sang {ref} {new_sha[:7]}")
+        subject = git("log", "-1", "--format=%s", "HEAD", check=False)[:120]
+        report("checkout", True, f"đã chuyển sang {ref} {new_sha[:7]}" + (f": {subject}" if subject else ""))
 
         if git("diff", "--name-only", old_sha, new_sha, "--", "requirements.txt"):
             report("pip", None, "requirements.txt đổi, đang cài thư viện")
