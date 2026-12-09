@@ -492,7 +492,7 @@ def api_fill(device_id):
     if not isinstance(d, dict) or rt is None or not isinstance(d.get("bin_id"), int):
         return jsonify(error="dữ liệu không hợp lệ"), 400
     pct = d.get("pct") if isinstance(d.get("pct"), (int, float)) else None
-    keep = ("bin_id", "pct", "level", "distance_cm", "empty_cm", "full_cm", "warn_pct", "full_pct")
+    keep = ("bin_id", "pct", "level", "distance_cm", "live_cm", "empty_cm", "full_cm", "warn_pct", "full_pct")
     con = get_db()
     with rt.lock:
         rt.fill, rt.fill_ts = {k: d.get(k) for k in keep}, time.time()

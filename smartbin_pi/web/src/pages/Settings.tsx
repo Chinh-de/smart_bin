@@ -154,7 +154,8 @@ function UltrasonicLive() {
   const { overview } = useDevice()
   const t = overview?.distance
   const f = overview?.fill
-  const fillOk = f && f.fresh && f.distance_cm != null
+  const fillCm = f?.live_cm ?? f?.distance_cm
+  const fillOk = f && f.fresh && fillCm != null
   const rows = [
     {
       name: 'Khay (phát hiện vật)',
@@ -163,7 +164,7 @@ function UltrasonicLive() {
     },
     {
       name: 'Độ đầy thùng',
-      cm: fillOk ? f.distance_cm : null,
+      cm: fillOk ? fillCm : null,
       note: f ? `trống ${f.empty_cm ?? '?'} cm · đầy ${f.full_cm ?? '?'} cm${f.pct != null ? ` · ${num(f.pct, 1)}% đầy` : ''}` : '',
     },
   ]

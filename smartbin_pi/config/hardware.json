@@ -20,7 +20,7 @@
     "full_cm": 10,
     "warn_pct": 80,
     "full_pct": 95,
-    "period_s": 2,
+    "period_s": 1,
     "rise_s": 10,
     "empty_s": 30
   },

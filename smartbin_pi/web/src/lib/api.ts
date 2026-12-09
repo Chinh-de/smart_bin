@@ -17,6 +17,7 @@ export type Fill = {
   pct: number | null
   level: 'ok' | 'warn' | 'full' | null
   distance_cm: number | null
+  live_cm?: number | null
   empty_cm: number
   full_cm: number
   warn_pct: number

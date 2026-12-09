@@ -78,6 +78,7 @@ class FillMonitor:
         self.is_idle = is_idle or (lambda: True)
         self.log_s = log_s or (lambda: 0)
         self.distance = None
+        self.live = None
         self._vals = []
         self._last_ok = 0.0
         self._stop = threading.Event()
@@ -101,6 +102,7 @@ class FillMonitor:
             level = "full" if pct >= c.get("full_pct", 95) else "warn" if pct >= c.get("warn_pct", 80) else "ok"
         return {"bin_id": c.get("bin_id"), "pct": None if pct is None else round(pct, 1), "level": level,
                 "distance_cm": None if self.distance is None else round(self.distance, 1),
+                "live_cm": None if self.live is None else round(self.live, 1),
                 "empty_cm": c.get("empty_cm"), "full_cm": c.get("full_cm"),
                 "warn_pct": c.get("warn_pct"), "full_pct": c.get("full_pct")}
 
@@ -110,6 +112,7 @@ class FillMonitor:
                 d = self._read()
                 self._log(d)
                 if d is not None and 2 <= d < 400:
+                    self.live = d                   # số tức thời để web hiển thị (distance là trung vị, trễ)
                     self._vals = (self._vals + [d])[-5:]
                     self.distance = statistics.median(self._vals)
                     self._last_ok = time.monotonic()
