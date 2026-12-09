@@ -196,9 +196,12 @@ server phát lại dạng MJPEG. Pi chỉ mã hoá + gửi khi có người đan
 (`enabled`, `fps`, `width`, `quality`). Không chạy khi dùng `--no-upload`. Trang chủ chưa có đăng nhập, ai vào được server đều xem được.
 
 Log siêu âm: lúc chờ vật in khoảng cách mỗi `distance_log_s` giây (mặc định 1, đặt 0 để tắt) kèm từng lần ping thô,
-vd `Siêu âm: 31.9 cm (xa, ngưỡng < 12) | 9 lần/1s [32.1 31.8 mất 31.9 ...], hỏng: mất 1`.
+vd `Siêu âm KHAY: 31.9 cm (xa, ngưỡng < 12) | 9 lần/1s [32.1 31.8 mất 31.9 ...], hỏng: mất 1`.
 Lần ping hỏng: `mất` = không có tiếng vang (dây TRIG/ECHO, nguồn 5V, cầu chia áp, hoặc vật mềm/nghiêng hút sóng),
 `ngắn` = xung vang quá ngắn không bắt kịp (vật rất sát cảm biến), `bận` = chân ECHO kẹt mức cao.
+
+Cảm biến độ đầy in 1 dòng riêng sau MỖI lần đọc xong (chỉ khi máy rảnh, mỗi `fill.period_s` giây; `distance_log_s` = 0 thì tắt), vd
+`Siêu âm ĐỘ ĐẦY: 23.4 cm (55% đầy, trống 40 cm, đầy 10 cm)`. Hai dòng phân biệt bằng chữ KHAY / ĐỘ ĐẦY.
 Khoảng cách = trung vị các lần đo hợp lệ trong `distance_window_ms` gần nhất; không có lần nào thì coi khay trống và in cảnh báo.
 `lost_as_object` (mặc định `false`): `true` thì trong cửa sổ đo, số lần `mất`/`ngắn` nhiều hơn số lần đo được -> coi là có vật
 (chỉ dùng cho vật mềm/nghiêng hút sóng; chỉ áp dụng khi cảm biến đã từng đo được số hợp lệ).

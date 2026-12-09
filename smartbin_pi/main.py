@@ -85,7 +85,7 @@ def start_fill(args, app, hw, ctl, servos, decider, fake_hx, uploader, log):
             from smartbin.hardware import UltrasonicSensor
             sensor = UltrasonicSensor(hw["pins"]["fill_trig"], hw["pins"]["fill_echo"], 1000)
         mon = FillMonitor(sensor, fc, *((app["server_url"], app["api_key"], app["device_id"]) if uploader else ()),
-                          is_idle=lambda: ctl.state == "IDLE")
+                          is_idle=lambda: ctl.state == "IDLE", log_s=lambda: ctl.distance_log_s)
         if fake:
             r = mon.tracker.reset
 

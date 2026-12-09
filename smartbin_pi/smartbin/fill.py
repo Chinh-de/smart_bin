@@ -70,12 +70,13 @@ class FillTracker:
 
 
 class FillMonitor:
-    def __init__(self, sensor, cfg, server_url=None, api_key=None, device_id=None, is_idle=None):
+    def __init__(self, sensor, cfg, server_url=None, api_key=None, device_id=None, is_idle=None, log_s=None):
         """sensor: có .peek_cm() hoặc .distance_cm(); cfg: mục "fill" của hardware.json (dict dùng chung);
-        is_idle(): True khi máy đang chờ vật (được đo)."""
+        is_idle(): True khi máy đang chờ vật (được đo); log_s(): > 0 thì in log mỗi lần đọc xong."""
         self.sensor, self.cfg = sensor, cfg
         self.tracker = FillTracker(cfg)
         self.is_idle = is_idle or (lambda: True)
+        self.log_s = log_s or (lambda: 0)
         self.distance = None
         self._vals = []
         self._last_ok = 0.0
@@ -107,6 +108,7 @@ class FillMonitor:
         while not self._stop.wait(self.cfg.get("period_s", DEFAULTS["period_s"])):
             if self.is_idle():
                 d = self._read()
+                self._log(d)
                 if d is not None and 2 <= d < 400:
                     self._vals = (self._vals + [d])[-5:]
                     self.distance = statistics.median(self._vals)
@@ -114,6 +116,17 @@ class FillMonitor:
                     self.tracker.add(to_pct(self.distance, self.cfg["empty_cm"], self.cfg["full_cm"]))
             if self.url:
                 self._push()
+
+    def _log(self, d):
+        if self.log_s() <= 0:              # distance_log_s = 0: tắt log; còn lại in MỖI lần đọc xong (mỗi period_s)
+            return
+        if d is None:
+            log.info("Siêu âm ĐỘ ĐẦY: không đo được")
+        else:
+            c = self.cfg
+            pct = to_pct(d, c["empty_cm"], c["full_cm"])
+            log.info("Siêu âm ĐỘ ĐẦY: %.1f cm (%s, trống %s cm, đầy %s cm)", d,
+                     "?" if pct is None else f"{pct:.0f}% đầy", c["empty_cm"], c["full_cm"])
 
     def _push(self):
         body = self.state()

@@ -169,7 +169,7 @@ class Controller:
     def _log_distance(self, d, label, state):
         now = time.time()
         if self.distance_log_s > 0 and now - state.get("last_print", 0.0) >= self.distance_log_s:
-            log.info("Siêu âm: %.1f cm (%s)%s", d, label, self._sensor_detail(max(self.distance_log_s, 0.5)))
+            log.info("Siêu âm KHAY: %.1f cm (%s)%s", d, label, self._sensor_detail(max(self.distance_log_s, 0.5)))
             state["last_print"] = now
 
     def _wait_hand(self):
@@ -196,20 +196,20 @@ class Controller:
                 if near:
                     st["hand_since"] = now
                     st.pop("far_since", None)
-                    log.info("Siêu âm: %.1f cm -> có tay/vật trong khay, chờ rút tay ra%s", d, self._sensor_detail())
+                    log.info("Siêu âm KHAY: %.1f cm -> có tay/vật trong khay, chờ rút tay ra%s", d, self._sensor_detail())
             else:
                 self._log_distance(d, "tay trong khay" if not far else "tay đã ra?", st)
                 if far:
                     st.setdefault("far_since", now)
                     if now - st["far_since"] >= release:
-                        log.info("Siêu âm: %.1f cm liên tục %.1fs -> đã rút tay (tay ở trong %.1fs) -> bắt đầu "
+                        log.info("Siêu âm KHAY: %.1f cm liên tục %.1fs -> đã rút tay (tay ở trong %.1fs) -> bắt đầu "
                                  "nhận diện%s", d, release, st["far_since"] - st["hand_since"], self._sensor_detail())
                         return
                 else:
                     if "far_since" in st:
-                        log.debug("Siêu âm: %.1f cm -> tay vẫn còn (đọc xa %.2fs, chưa đủ)", d, now - st.pop("far_since"))
+                        log.debug("Siêu âm KHAY: %.1f cm -> tay vẫn còn (đọc xa %.2fs, chưa đủ)", d, now - st.pop("far_since"))
                     if near_hold > 0 and now - st["hand_since"] >= near_hold:
-                        log.info("Siêu âm: vẫn %.1f cm (chưa > %s cm) sau %.1fs -> có vật nằm trên khay -> bắt đầu "
+                        log.info("Siêu âm KHAY: vẫn %.1f cm (chưa > %s cm) sau %.1fs -> có vật nằm trên khay -> bắt đầu "
                                  "nhận diện%s", d, clear, near_hold, self._sensor_detail())
                         return
             self._sleep_ms("poll_ms")
@@ -241,24 +241,24 @@ class Controller:
             near = d < trigger
             now = time.time()
             if self.distance_log_s > 0 and now - last_print >= self.distance_log_s:
-                log.info("Siêu âm: %.1f cm (%s, ngưỡng < %s)%s", d, "GẦN" if near else "xa", trigger,
+                log.info("Siêu âm KHAY: %.1f cm (%s, ngưỡng < %s)%s", d, "GẦN" if near else "xa", trigger,
                          self._sensor_detail(max(self.distance_log_s, 0.5)))
                 last_print = now
             if near:
                 last_near = now
                 if since is None:
                     since = now
-                    log.info("Siêu âm: %.1f cm -> có vật (< %s cm), chờ ổn định %.1fs%s", d, trigger, hold,
+                    log.info("Siêu âm KHAY: %.1f cm -> có vật (< %s cm), chờ ổn định %.1fs%s", d, trigger, hold,
                              self._sensor_detail())
                 if now - since >= hold:
-                    log.info("Siêu âm: vật ổn định ở %.1f cm -> bắt đầu nhận diện", d)
+                    log.info("Siêu âm KHAY: vật ổn định ở %.1f cm -> bắt đầu nhận diện", d)
                     return
             elif since is not None:
                 if now - last_near > miss:     # xa liên tục quá miss_ms: vật thật sự đã rời đi
-                    log.info("Siêu âm: %.1f cm -> vật rời đi trước khi ổn định%s", d, self._sensor_detail())
+                    log.info("Siêu âm KHAY: %.1f cm -> vật rời đi trước khi ổn định%s", d, self._sensor_detail())
                     since = None
                 elif was_near:
-                    log.debug("Siêu âm: %.1f cm (đọc hụt, bỏ qua)", d)
+                    log.debug("Siêu âm KHAY: %.1f cm (đọc hụt, bỏ qua)", d)
             was_near = near
             self._sleep_ms("poll_ms")
 
