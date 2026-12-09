@@ -1,4 +1,4 @@
-"""Nạp mô hình TFLite và phân loại ảnh camera (10 lớp)."""
+"""Nạp mô hình TFLite và phân loại ảnh camera (8 lớp)."""
 import json
 import time
 

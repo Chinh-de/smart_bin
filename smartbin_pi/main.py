@@ -139,7 +139,7 @@ def main():
     elif args.mock:
         from smartbin.classifier import RandomClassifier
         classes = load_json(app["labels"])["classes"] if labels.exists() else \
-            ["battery", "biological", "cardboard", "clothes", "glass", "metal", "paper", "plastic", "shoes", "trash"]
+            ["biological", "cardboard", "clothes", "glass", "metal", "paper", "plastic", "trash"]
         clf = RandomClassifier(classes)
         log.warning("Chưa có %s -> dùng bộ phân loại NGẪU NHIÊN để thử luồng", model)
     else:

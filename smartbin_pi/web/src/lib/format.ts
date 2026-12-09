@@ -33,7 +33,6 @@ export function ago(ts: string | null | undefined) {
 }
 
 export const CLASS_VI: Record<string, string> = {
-  battery: 'Pin',
   biological: 'Hữu cơ',
   cardboard: 'Bìa carton',
   clothes: 'Quần áo',
@@ -41,7 +40,6 @@ export const CLASS_VI: Record<string, string> = {
   metal: 'Kim loại',
   paper: 'Giấy',
   plastic: 'Nhựa',
-  shoes: 'Giày dép',
   trash: 'Rác khác',
   none: 'Không có vật',
 }

@@ -1,13 +1,15 @@
 # Smartbin trên Raspberry Pi 4
 
-Thùng rác 4 ngăn (thiết kế: `../smartbin_4thung.html`). Đặt rác lên khay qua cửa trước → HC-SR04 phát hiện, chờ vật nằm yên → webcam chụp 5 khung → model TFLite phân loại 10 lớp → servo A xoay khay sang 45°/135°, servo B lật khay đổ rác vào 1 trong 4 thùng → khay về nghỉ, siêu âm kiểm tra khay đã trống (còn vật thì lật lại 1 lần, vẫn còn thì báo lỗi kẹt) → ghi log và gửi ảnh + thông tin lên web server (chạy ngay trên Pi).
+Thùng rác 4 ngăn (thiết kế: `../smartbin_4thung.html`). Đặt rác lên khay qua cửa trước → HC-SR04 phát hiện, chờ vật nằm yên → webcam chụp 5 khung → model TFLite phân loại 8 lớp → servo A xoay khay sang 45°/135°, servo B lật khay đổ rác vào 1 trong 4 thùng → khay về nghỉ, siêu âm kiểm tra khay đã trống (còn vật thì lật lại 1 lần, vẫn còn thì báo lỗi kẹt) → ghi log và gửi ảnh + thông tin lên web server (chạy ngay trên Pi).
 
-| Thùng | Loại | Lớp | Servo A (ngang) | Servo B (lật) |
+| Thùng | Loại | Lớp model (8 lớp) | Servo A (ngang) | Servo B (lật) |
 |---|---|---|---|---|
-| 1 | Giấy | paper | 45° | `tilt_rest − tilt_delta` |
-| 2 | Bìa carton | cardboard | 135° | `tilt_rest − tilt_delta` |
-| 3 | Nhựa | plastic | 45° | `tilt_rest + tilt_delta` |
-| 4 | Khác | các lớp còn lại (battery, biological, clothes, glass, metal, shoes, trash), **không chắc chắn** | 135° | `tilt_rest + tilt_delta` |
+| 1 | Giấy | paper, cardboard | 45° | `tilt_rest − tilt_delta` |
+| 2 | Nhựa & kim loại | plastic, metal | 135° | `tilt_rest − tilt_delta` |
+| 3 | Rác bio | biological | 45° | `tilt_rest + tilt_delta` |
+| 4 | Rác khác | glass, trash, clothes, và mọi rác **không chắc chắn** | 135° | `tilt_rest + tilt_delta` |
+
+Model 8 lớp: biological, cardboard, clothes, glass, metal, paper, plastic, trash (không có pin, giày dép). Cách chia thùng như notebook `Model_training/train_multiclass.ipynb`.
 
 Đặc tả: [../docs/dac_ta_ung_dung.md](../docs/dac_ta_ung_dung.md)
 
@@ -226,8 +228,11 @@ Chưa có model trong `models/` thì dùng bộ phân loại ngẫu nhiên (ch�
 
 ## 8. Đổi cách phân loại
 
-Chỉ sửa `config/bins.json`, không cần train lại:
+Không cần train lại. Cách chọn thùng: lấy **lớp có xác suất cao nhất** (không cộng xác suất các lớp cùng thùng), thùng = thùng của lớp đó;
+nếu xác suất lớp đó thấp hơn ngưỡng tin cậy thì rác vào `uncertain_bin`.
+
+Trên web: **Cài đặt → Chung → Phân loại rác** chọn từng lớp vào thùng nào và đặt ngưỡng tin cậy, máy áp dụng ngay và lưu vào
+`config/local.json` (không commit, đè lên `bins.json`). Hoặc sửa tay `config/bins.json`:
 - `classes` của từng thùng: lớp nào vào thùng nào (mỗi lớp chỉ ở 1 thùng). Lớp không thuộc thùng nào tính vào `uncertain_bin`.
-- `priority`: lớp nguy hiểm vượt `threshold` là vào thẳng `bin`, kiểm tra trước mọi thứ khác (mặc định pin ≥ 0.4 → thùng 4).
-- `confident_threshold`: tổng xác suất của thùng thắng thấp hơn ngưỡng này thì đưa vào `uncertain_bin` (thùng 4).
+- `confident_threshold`: xác suất của lớp cao nhất thấp hơn ngưỡng này thì đưa vào `uncertain_bin` (thùng 4).
 - `pan` / `tilt_dir`: vị trí thùng (góc servo A, chiều lật servo B), thử bằng `tools/servo_test.py` hoặc trang web **Cấu hình**.

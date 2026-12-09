@@ -1,12 +1,10 @@
 {
   "bins": [
-    {"id": 1, "name": "Giấy",       "pan": 45,  "tilt_dir": -1, "classes": ["paper"]},
-    {"id": 2, "name": "Bìa carton", "pan": 135, "tilt_dir": -1, "classes": ["cardboard"]},
-    {"id": 3, "name": "Nhựa",       "pan": 45,  "tilt_dir": 1,  "classes": ["plastic"]},
-    {"id": 4, "name": "Khác",       "pan": 135, "tilt_dir": 1,
-     "classes": ["battery", "biological", "clothes", "glass", "metal", "shoes", "trash"]}
+    {"id": 1, "name": "Giấy",            "pan": 45,  "tilt_dir": -1, "classes": ["paper", "cardboard"]},
+    {"id": 2, "name": "Nhựa & kim loại", "pan": 135, "tilt_dir": -1, "classes": ["plastic", "metal"]},
+    {"id": 3, "name": "Rác bio",         "pan": 45,  "tilt_dir": 1,  "classes": ["biological"]},
+    {"id": 4, "name": "Rác khác",        "pan": 135, "tilt_dir": 1,  "classes": ["glass", "trash", "clothes"]}
   ],
-  "priority": [],
   "confident_threshold": 0.6,
   "uncertain_bin": 4
 }

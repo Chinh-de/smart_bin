@@ -13,7 +13,8 @@ def load_json(path):
 def apply_local(cfg, values):
     """Đè thông số trong local.json lên cấu hình gốc. Khoá dạng phẳng giống trang web:
     "servo.pan_ms" -> hardware.json["servo"], "hw.trigger_cm" -> hardware.json,
-    "cls.confident_threshold" -> bins.json, "bin.2.pan" -> bins.json["bins"][id=2].
+    "cls.confident_threshold" -> bins.json, "bin.2.pan" -> bins.json["bins"][id=2],
+    "map.glass": 4 -> lớp glass vào thùng 4 (bins.json["bins"][...]["classes"]).
     Chỉ đè khoá ĐÃ CÓ trong file gốc (gõ sai / thùng đã xoá thì bỏ qua). Trả về các khoá bị bỏ qua."""
     hw, bins = cfg["hw"], cfg["bins"]
     by_id = {b["id"]: b for b in bins["bins"]}
@@ -28,6 +29,9 @@ def apply_local(cfg, values):
             hw["fill"][rest] = v
         elif grp == "cls" and rest in bins and not isinstance(bins[rest], (dict, list)):
             bins[rest] = v
+        elif grp == "map" and isinstance(v, int) and v in by_id:
+            from .decider import assign_class
+            assign_class(bins["bins"], rest, v)
         elif grp == "bin" and rest.count(".") == 1 and rest.split(".")[0].isdigit() \
                 and int(rest.split(".")[0]) in by_id and rest.split(".")[1] in by_id[int(rest.split(".")[0])]:
             bid, key = rest.split(".")

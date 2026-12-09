@@ -1,6 +1,5 @@
 {
   "classes": [
-    "battery",
     "biological",
     "cardboard",
     "clothes",
@@ -8,7 +7,6 @@
     "metal",
     "paper",
     "plastic",
-    "shoes",
     "trash"
   ],
   "img_size": 224,

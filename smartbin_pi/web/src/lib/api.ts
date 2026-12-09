@@ -106,6 +106,7 @@ export type ConfigField = {
   max?: number
   step?: number
   options?: (string | number)[]
+  labels?: Record<string, string>
 }
 
 export type DeviceConfig = {

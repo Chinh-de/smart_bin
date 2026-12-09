@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, CheckCircle2, CircleDashed, Cpu, Download, Home, Loader2, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
 import { api, type ConfigField, type FirmwareStep } from '../lib/api'
 import { useDevice } from '../lib/device'
-import { dateTime, num } from '../lib/format'
+import { classVi, dateTime, num } from '../lib/format'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { Badge, Button, Card, CardTitle, Confirm, cx, Empty, Field, inputCls, PageTitle, Segmented, Skeleton } from '../components/ui'
 import { useToast } from '../components/toast'
@@ -39,6 +39,9 @@ export function Settings() {
   )
 }
 
+const isClassify = (k: string) => k.startsWith('map.') || k === 'cls.confident_threshold'
+const notClassify = (k: string) => !isClassify(k)
+
 /* ---------------- Chung ---------------- */
 function General() {
   const [theme, setT] = useState<Theme>(getTheme())
@@ -65,6 +68,13 @@ function General() {
         ) : (
           <p className="text-sm text-muted">Chưa có thiết bị nào kết nối.</p>
         )}
+      </Card>
+      <Card className="lg:col-span-2">
+        <CardTitle>Phân loại rác</CardTitle>
+        <p className="mb-4 text-sm text-muted">
+          Máy chọn loại rác có xác suất cao nhất rồi bỏ vào thùng của loại đó. Nếu xác suất thấp hơn ngưỡng tin cậy thì rác vào thùng &quot;Rác khác&quot;.
+        </p>
+        <ConfigForm keys={isClassify} confirmText="Đổi cách phân loại rác? Máy áp dụng ngay từ lượt sau." />
       </Card>
       <Card className="lg:col-span-2">
         <CardTitle>Ngưỡng cảnh báo thùng</CardTitle>
@@ -96,7 +106,7 @@ function Technical() {
       </Card>
       <Card>
         <CardTitle icon={SlidersHorizontal}>Thông số thiết bị</CardTitle>
-        <ConfigForm confirmText="Gửi thông số mới xuống thùng rác? Máy áp dụng ngay, lưu vào config/local.json." />
+        <ConfigForm keys={notClassify} confirmText="Gửi thông số mới xuống thùng rác? Máy áp dụng ngay, lưu vào config/local.json." />
       </Card>
     </div>
   )
@@ -267,7 +277,7 @@ function Firmware() {
 }
 
 /* ---------------- form thông số (dùng chung) ---------------- */
-function ConfigForm({ keys, confirmText }: { keys?: string[]; confirmText: string }) {
+function ConfigForm({ keys, confirmText }: { keys?: string[] | ((k: string) => boolean); confirmText: string }) {
   const { device } = useDevice()
   const toast = useToast()
   const qc = useQueryClient()
@@ -275,7 +285,7 @@ function ConfigForm({ keys, confirmText }: { keys?: string[]; confirmText: strin
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [ask, setAsk] = useState(false)
   const [sentId, setSentId] = useState<string | null>(null)
-  const fields = useMemo(() => (q.data?.fields ?? []).filter((f) => !keys || keys.includes(f.key)), [q.data?.fields, keys])
+  const fields = useMemo(() => (q.data?.fields ?? []).filter((f) => !keys || (typeof keys === 'function' ? keys(f.key) : keys.includes(f.key))), [q.data?.fields, keys])
   const groups = useMemo(() => {
     const m = new Map<string, ConfigField[]>()
     fields.forEach((f) => m.set(f.group, [...(m.get(f.group) ?? []), f]))
@@ -309,7 +319,7 @@ function ConfigForm({ keys, confirmText }: { keys?: string[]; confirmText: strin
       <div className="space-y-6">
         {groups.map(([g, fs]) => (
           <fieldset key={g}>
-            {!keys && <legend className="mb-3 text-sm font-semibold">{g}</legend>}
+            {!Array.isArray(keys) && <legend className="mb-3 text-sm font-semibold">{g}</legend>}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {fs.map((f) => {
                 const cur = String(q.data?.values?.[f.key] ?? '')
@@ -317,10 +327,10 @@ function ConfigForm({ keys, confirmText }: { keys?: string[]; confirmText: strin
                 const id = `f-${f.key}`
                 const set = (v: string) => setDraft((d) => ({ ...d, [f.key]: v }))
                 return (
-                  <Field key={f.key} label={f.label} htmlFor={id} hint={f.kind !== 'select' ? `${f.min} – ${f.max}` : undefined}>
+                  <Field key={f.key} label={f.key.startsWith('map.') ? classVi(f.key.slice(4)) : f.label} htmlFor={id} hint={f.kind !== 'select' ? `${f.min} – ${f.max}` : undefined}>
                     {f.kind === 'select' ? (
                       <select id={id} className={cx(inputCls, val !== cur && 'border-moss')} value={val} onChange={(e) => set(e.target.value)}>
-                        {f.options!.map((o) => <option key={String(o)} value={String(o)}>{String(o)}</option>)}
+                        {f.options!.map((o) => <option key={String(o)} value={String(o)}>{f.labels?.[String(o)] ?? String(o)}</option>)}
                       </select>
                     ) : (
                       <input

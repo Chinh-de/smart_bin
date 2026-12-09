@@ -56,7 +56,7 @@ BASE_FIELDS = [
     ("Phát hiện vật", "hw.settle_ms", "Chờ trước khi chụp (ms)", _num(0, 10000, 50, True)),
     ("Phát hiện vật", "hw.cooldown_ms", "Nghỉ sau mỗi lượt (ms)", _num(0, 20000, 100, True)),
     ("Phát hiện vật", "hw.distance_log_s", "In log siêu âm mỗi (s, 0 = tắt)", _num(0, 60, 0.5)),
-    ("Phân loại", "cls.confident_threshold", "Ngưỡng chắc chắn", _num(0, 1, 0.01)),
+    ("Phân loại", "cls.confident_threshold", "Ngưỡng tin cậy (xác suất lớp cao nhất)", _num(0, 1, 0.01)),
     ("Độ đầy thùng", "fill.empty_cm", "Khoảng cách lúc thùng trống (cm)", _num(2, 300, 0.5)),
     ("Độ đầy thùng", "fill.full_cm", "Khoảng cách lúc thùng đầy (cm)", _num(2, 300, 0.5)),
     ("Độ đầy thùng", "fill.warn_pct", "Ngưỡng sắp đầy (%)", _num(10, 100, 1, True)),
@@ -92,6 +92,10 @@ class Remote:
             g = f"Thùng {bid}: {b['name']}"
             out.append({"group": g, "key": f"bin.{bid}.pan", "label": "Góc xoay ngang (°)", **_num(0, 180, 0.5)})
             out.append({"group": g, "key": f"bin.{bid}.tilt_dir", "label": "Chiều lật", **_sel(-1, 1)})
+        ids = sorted(self.decider.bins)
+        names = {str(i): f"{i}. {self.decider.bins[i]['name']}" for i in ids}
+        for c in self.decider.classes:                       # mỗi lớp của model -> thùng nào
+            out.append({"group": "Lớp → thùng", "key": f"map.{c}", "label": c, **_sel(*ids), "labels": names})
         return out
 
     def _get(self, key):
@@ -104,6 +108,8 @@ class Remote:
             return self.hw["fill"].get(rest)
         if grp == "cls":
             return self.decider.conf_th
+        if grp == "map":
+            return self.decider.class_bin.get(rest, self.decider.uncertain_bin)
         bid, _, k = rest.partition(".")
         return self.decider.bins[int(bid)][k]
 
@@ -169,6 +175,8 @@ class Remote:
                 self.hw["fill"][rest] = v
             elif grp == "cls":
                 self.decider.conf_th = v
+            elif grp == "map":
+                self.decider.set_class_bin(rest, v)
             else:
                 bid, _, key = rest.partition(".")
                 self.decider.bins[int(bid)][key] = v

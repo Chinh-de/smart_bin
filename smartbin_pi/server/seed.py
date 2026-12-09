@@ -20,16 +20,16 @@ BASE = Path(__file__).resolve().parent
 ROOT = BASE.parent
 
 # màu nền ảnh giả theo lớp (BGR)
-COLORS = {"paper": (235, 225, 200), "plastic": (230, 190, 120), "trash": (120, 120, 130), "battery": (60, 60, 200),
+COLORS = {"paper": (235, 225, 200), "plastic": (230, 190, 120), "trash": (120, 120, 130),
           "biological": (90, 170, 90), "cardboard": (110, 160, 200), "clothes": (180, 120, 180),
-          "glass": (200, 220, 160), "metal": (170, 170, 175), "shoes": (80, 110, 150)}
+          "glass": (200, 220, 160), "metal": (170, 170, 175)}
 WEIGHTS = {"plastic": 5, "paper": 5, "trash": 4, "cardboard": 3, "glass": 2, "metal": 2, "biological": 2,
-           "clothes": 1, "shoes": 1, "battery": 1}
+           "clothes": 1}
 
 
 # khối lượng điển hình (g) của mỗi vật
-TYPICAL_G = {"battery": 25, "biological": 180, "cardboard": 120, "clothes": 260, "glass": 320, "metal": 90,
-             "paper": 35, "plastic": 28, "shoes": 450, "trash": 110}
+TYPICAL_G = {"biological": 180, "cardboard": 120, "clothes": 260, "glass": 320, "metal": 90,
+             "paper": 35, "plastic": 28, "trash": 110}
 BIN_FULL_G = 3000        # thùng có cân đầy thì "đổ rác" (cân về 0)
 
 
@@ -108,9 +108,7 @@ def make_event(rng, bins_cfg, when, with_images, uploads):
     others = rng.sample([c for c in classes if c != cls], 2)
     rest = round(1 - prob, 2)
     top3 = [[cls, prob], [others[0], round(rest * 0.65, 2)], [others[1], round(rest * 0.3, 2)]]
-    bin_probs = {str(b["id"]): 0.0 for b in cfg["bins"]}
-    for c, p in top3:
-        bin_probs[str(by_class[c]["id"])] = round(bin_probs[str(by_class[c]["id"])] + p, 2)
+    bin_probs = {str(by_class[cls]["id"]): prob}
 
     if roll < 0.04:                                  # kẹt rác
         base.update(result="ERROR", bin_id=None, bin_name=None, message="Khay còn vật sau khi lật 2 lần (kẹt?)")
@@ -120,7 +118,7 @@ def make_event(rng, bins_cfg, when, with_images, uploads):
         cls = "none"
     else:
         win = by_class[cls]
-        uncertain = bin_probs[str(win["id"])] < cfg["confident_threshold"]
+        uncertain = prob < cfg["confident_threshold"]
         b = next(b for b in cfg["bins"] if b["id"] == cfg["uncertain_bin"]) if uncertain else win
         base.update(result="BIN", bin_id=b["id"], bin_name=b["name"], uncertain=int(uncertain),
                     message=f"Thùng {b['id']}: {b['name']}" + (" (không chắc chắn)" if uncertain else ""))
