@@ -13,9 +13,10 @@ RETRY_S = 5.0          # lỗi mạng: thử lại sau
 
 
 class Streamer:
-    def __init__(self, server_url, api_key, device_id, camera, fps=5, width=480, quality=70):
+    def __init__(self, server_url, api_key, device_id, camera, fps=5, width=480, quality=70, is_on=None):
         self.base = f"{server_url.rstrip('/')}/api/stream/{device_id}"
         self.camera, self.width, self.quality = camera, width, quality
+        self.is_on = is_on or (lambda: True)     # web bật/tắt được (hw.stream_on)
         self.period = 1.0 / max(float(fps), 0.5)
         self.http = requests.Session()          # giữ kết nối: gửi nhiều khung nhỏ không phải bắt tay lại
         self.http.headers["X-API-Key"] = api_key
@@ -36,6 +37,10 @@ class Streamer:
     def _loop(self):
         watching, last_seq, ok_before = False, -1, None
         while not self._stop.is_set():
+            if not self.is_on():                           # đang tắt: không hỏi server, không mã hoá
+                watching = False
+                self._stop.wait(IDLE_POLL_S)
+                continue
             t0, ok = time.time(), True
             try:
                 if watching:

@@ -57,6 +57,7 @@ BASE_FIELDS = [
     ("Phát hiện vật", "hw.settle_ms", "Chờ trước khi chụp (ms)", _num(0, 10000, 50, True)),
     ("Phát hiện vật", "hw.cooldown_ms", "Nghỉ sau mỗi lượt (ms)", _num(0, 20000, 100, True)),
     ("Phát hiện vật", "hw.distance_log_s", "In log siêu âm mỗi (s, 0 = tắt)", _num(0, 60, 0.5)),
+    ("Video", "hw.stream_on", "Gửi video trực tiếp lên web", {**_sel(1, 0), "labels": {"1": "Bật", "0": "Tắt"}}),
     ("Phân loại", "cls.confident_threshold", "Ngưỡng tin cậy (xác suất lớp cao nhất)", _num(0, 1, 0.01)),
     ("Độ đầy thùng", "fill.empty_cm", "Khoảng cách lúc thùng trống (cm)", _num(2, 300, 0.5)),
     ("Độ đầy thùng", "fill.full_cm", "Khoảng cách lúc thùng đầy (cm)", _num(2, 300, 0.5)),

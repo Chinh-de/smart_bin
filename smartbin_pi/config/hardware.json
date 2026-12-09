@@ -57,6 +57,7 @@
   },
 
   "trigger_mode": "hand",
+  "stream_on": 1,
   "trigger_cm": 20,
   "clear_cm": 25,
   "near_hold_ms": 3000,

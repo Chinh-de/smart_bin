@@ -202,7 +202,8 @@ def main():
     if uploader and sc.get("enabled", True) and hasattr(camera, "latest"):
         from smartbin.streamer import Streamer
         streamer = Streamer(app["server_url"], app["api_key"], app["device_id"], camera,
-                            sc.get("fps", 5), sc.get("width", 480), sc.get("quality", 70))
+                            sc.get("fps", 5), sc.get("width", 480), sc.get("quality", 70),
+                            is_on=lambda: hw.get("stream_on", 1))
 
     scale = hx = None
     if hw["pins"].get("hx711_dt") is not None and not args.no_scale:

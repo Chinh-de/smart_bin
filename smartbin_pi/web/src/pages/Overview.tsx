@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, Camera, CircleCheck, Inbox, Scale, Sparkles } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, ArrowRight, Camera, CircleCheck, Inbox, Scale, Sparkles, Video, VideoOff } from 'lucide-react'
 import { api } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { classVi, grams, pct, RESULT_VI, time } from '../lib/format'
-import { Badge, Card, CardTitle, Empty, PageTitle, Skeleton } from '../components/ui'
+import { Badge, Button, Card, CardTitle, Empty, PageTitle, Skeleton } from '../components/ui'
+import { useToast } from '../components/toast'
 import { BinCard } from '../components/bins'
 import { EventRow } from './History'
 
@@ -21,6 +22,10 @@ export function Overview() {
     enabled: !!device,
     refetchInterval: 3000,
   })
+
+  const cfg = useQuery({ queryKey: ['config', device], queryFn: () => api.config(device!), enabled: !!device, refetchInterval: 3000 })
+  const streamOn = String(cfg.data?.values?.['hw.stream_on'] ?? '1') !== '0'
+  const streamAvail = cfg.data?.values != null && 'hw.stream_on' in cfg.data.values
 
   if (loading) return <OverviewSkeleton />
   if (!o?.device)
@@ -63,17 +68,18 @@ export function Overview() {
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <Card flush className="lg:col-span-2">
           <div className="relative aspect-video bg-[#171c18]">
-            {o.live || o.online ? (
+            {streamOn && (o.live || o.online) ? (
               <img src={`/stream/${o.device}.mjpg`} alt="Hình trực tiếp từ camera buồng chụp" className="size-full object-contain" />
             ) : (
               <div className="grid size-full place-items-center text-center text-sm text-[#c9cfc3]">
                 <div>
                   <Camera aria-hidden size={28} className="mx-auto mb-2" />
-                  Camera chưa phát hình
+                  {streamOn ? 'Camera chưa phát hình' : 'Đã tắt gửi video (máy vẫn nhận diện bình thường)'}
                 </div>
               </div>
             )}
-            {o.live && <span className="absolute left-3 top-3"><Badge tone="bad" dot>Trực tiếp</Badge></span>}
+            {o.live && streamOn && <span className="absolute left-3 top-3"><Badge tone="bad" dot>Trực tiếp</Badge></span>}
+            {streamAvail && o.online && <span className="absolute right-3 top-3"><StreamToggle device={o.device} on={streamOn} /></span>}
           </div>
           <LatestResult />
         </Card>
@@ -190,5 +196,23 @@ function OverviewSkeleton() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-40" />)}</div>
     </div>
+  )
+}
+
+function StreamToggle({ device, on }: { device: string; on: boolean }) {
+  const toast = useToast()
+  const qc = useQueryClient()
+  const m = useMutation({
+    mutationFn: () => api.setConfig(device, { 'hw.stream_on': on ? 0 : 1 }),
+    onSuccess: () => {
+      toast(true, on ? 'Đang tắt gửi video…' : 'Đang bật gửi video…')
+      setTimeout(() => qc.invalidateQueries({ queryKey: ['config'] }), 1500)
+    },
+    onError: (e) => toast(false, e.message),
+  })
+  return (
+    <Button icon={on ? VideoOff : Video} loading={m.isPending} onClick={() => m.mutate()}>
+      {on ? 'Tắt video' : 'Bật video'}
+    </Button>
   )
 }
