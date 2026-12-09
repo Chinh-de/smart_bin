@@ -146,8 +146,8 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       </div>
       <div class="card">
         <ol class="steps" id="steps">
-          <li data-s="1"><b>1</b>Đặt rác qua khe trước; HC-SR04 đo &lt; 14 cm, giữ yên 0,5 s</li>
-          <li data-s="2"><b>2</b>Bật LED trần, camera chụp 5 khung, chạy TFLite</li>
+          <li data-s="1"><b>1</b>Đưa tay vào khe đặt rác (HC-SR04 trên cửa đo &lt; 16 cm), rút tay ra (&gt; 25 cm giữ 0,5 s)</li>
+          <li data-s="2"><b>2</b>Camera chụp 5 khung, chạy TFLite</li>
           <li data-s="3"><b>3</b>Servo A xoay khay 45° / 135°</li>
           <li data-s="4"><b>4</b>Servo B lật khay 45° / 135°</li>
           <li data-s="5"><b>5</b>B về 90°, rồi A về 90°, ngắt xung</li>
@@ -180,16 +180,32 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       </ul>
     </div>
     <div class="card place">
-      <h3>HC-SR04 <span class="tag">vách sau, nằm ngang</span></h3>
+<h3>HC-SR04 khay <span class="tag">trên cửa đặt tay, chiếu xuống</span></h3>
       <ul>
-        <li>Gắn ở tâm vách sau, cao hơn mặt khay <b>3 cm</b>, nghiêng lên khoảng 5°. Chiếu dọc trục khay về phía khe trước.</li>
-        <li>Khoảng cách tới tâm khay chừng 12 cm. Khay trống thì tia đi xuyên ra khe trước, đọc được trên 20 cm. Có rác thì đọc được 6–10 cm.</li>
-        <li>Mắt cảm biến cách tâm khoảng 12 cm, góc khay chỉ quét tới 10 cm nên không va.</li>
+        <li>Gắn trên gá ngang ở đỉnh khe nạp, cao <b>38 cm</b> so với đế, mắt chiếu thẳng xuống. Mạch xoay cho cạnh dài (2 mắt) <b>nằm dọc theo chiều tay đưa vào</b>.</li>
+        <li>Khay trống đọc khoảng 38–40 cm. Tay đưa vào khe đọc khoảng 4–15 cm. Máy nhận tay, chờ rút tay ra rồi mới chụp.</li>
+        <li>Nằm trên đường nhìn của camera và đường tay, nhưng sát mép trước nên không che khay.</li>
       </ul>
     </div>
+    <div class="card place">
+      <h3>Cân <span class="tag">dưới đáy thùng 2</span></h3>
+      <ul>
+        <li>Load cell thanh kẹp giữa 2 tấm, dày khoảng 2 cm, đọc qua HX711.</li>
+        <li>Tare khi thùng rỗng đang đặt trên cân. Nhấc thùng ra đổ thì cân âm (dưới −25 g) và thùng đầy dưới 10% trong 10 s: tính 1 lượt đổ.</li>
+      </ul>
+    </div>
+    <div class="card place">
+      <h3>HC-SR04 đầy thùng <span class="tag">trên cột đỡ, chiếu chéo xuống</span></h3>
+      <ul>
+        <li>Dán trên cột đỡ servo A, ngay trên miệng thùng, chiếu xéo xuống lòng <b>thùng 2</b>. Cột đứng yên nên cảm biến không quay theo khay.</li>
+        <li>Đo xéo nên số đo là đường chéo, cần hiệu chuẩn tại chỗ (đang dùng: thùng trống 17 cm, đầy 5 cm).</li>
+        <li>Bản demo chỉ lắp 1 thùng; 3 thùng còn lại chưa lắp cảm biến.</li>
+      </ul>
+    </div>
+    </div>
   </div>
-  <div class="note">Vách sau cách tâm khay 13 cm, xa hơn bản cũ 2 cm, nên <b>đổi</b> <code>"trigger_cm": 14</code> và <code>"clear_cm": 17</code> trong <code>hardware.json</code>. Chạy <code>python main.py --show-distance</code> để đo thử với vật nhỏ nhất (pin AA). Vật quá dẹt như tờ giấy phẳng có thể lọt dưới tia, nên giữ thêm <code>--keyboard</code> hoặc một nút bấm dự phòng.</div>
-  <div class="note"><b>Đèn:</b> dây <b>LED 5V USB, chip 2835, ánh sáng trắng (4000–6500K), loại không vỏ silicon</b>. Cắt 2 đoạn 10 cm dán trên trần, hai bên camera, phủ giấy can mờ để tán sáng. Đèn chiếu xiên từ hai phía nên không có bóng đổ cứng và không lóa vào ống kính. Đèn được bật/tắt qua <b>module MOSFET D4184 (hoặc AO3400)</b> nối GPIO27, chỉ sáng lúc chụp. Không dùng module IRF520, vì với 3,3V của Pi nó không đóng hẳn.</div>
+  <div class="note">Trong <code>hardware.json</code>: <code>"trigger_mode": "hand"</code>, <code>"trigger_cm": 16</code>, <code>"clear_cm": 25</code>. Chạy <code>python main.py --show-distance</code> để kiểm tra số đo khi khay trống và khi đưa tay vào.</div>
+  <div class="note"><b>Ánh sáng:</b> không dùng đèn riêng, camera chụp bằng ánh sáng lọt qua khe trước. Đặt máy chỗ đủ sáng, tránh nắng chiếu thẳng vào khay.</div>
 </section>
 
 <!-- ============ EMPTYING ============ -->
@@ -218,7 +234,7 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       <ul>
         <li>Lót túi nilon, lật mép túi ra ngoài miệng thùng và giữ bằng dây chun.</li>
         <li>Khi đổ: thắt miệng túi, nhấc ra, lót túi mới.</li>
-        <li>Thùng nguy hại (pin) nên dùng hộp nhỏ, đổ ít lần hơn và mang đến điểm thu gom pin.</li>
+        <li>Thùng Rác bio nên đổ mỗi ngày để không bốc mùi.</li>
       </ul>
     </div>
   </div>
@@ -250,7 +266,9 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
           <tr><td>Cột đỡ servo A</td><td class="num mono">3 × 3 × 14,5</td><td>Từ đế servo A lên mặt khay đo được 6,5 cm, nên mặt khay ở 21 cm</td></tr>
           <tr><td>Camera cách mặt khay</td><td class="num mono">≈ 17,5</td><td>Mặt dưới trần ở 40 cm, ống kính ở khoảng 38,5 cm, mặt khay ở 21 cm. OV5647 thấy được khoảng 17,6 × 13,3 cm, phủ hết khay 16 × 12 cm</td></tr>
           <tr><td>Khe nạp (mặt trước)</td><td class="num mono">14 × 40</td><td>Suốt chiều cao, không cần khoét. Đặt rác ngang mặt khay (cao khoảng 21 cm)</td></tr>
-          <tr><td>HC-SR04 (vách sau)</td><td class="num mono">cao hơn khay 3</td><td>Cách tâm khay khoảng 12 cm, nên đổi <code>trigger_cm</code> thành 14, <code>clear_cm</code> thành 17</td></tr>
+          <tr><td>HC-SR04 khay (trên cửa)</td><td class="num mono">cao 38</td><td>Chiếu xuống, <code>trigger_cm</code> 16, <code>clear_cm</code> 25</td></tr>
+          <tr><td>Cân (load cell + HX711)</td><td class="num mono">dày ≈ 2</td><td>Dưới đáy thùng 2</td></tr>
+          <tr><td>HC-SR04 đầy thùng (trên cột)</td><td class="num mono">cao ≈ 14</td><td>Chiếu chéo xuống thùng 2</td></tr>
           <tr><td><b>Tổng</b></td><td class="num mono"><b>30 × 30 × ≈ 41</b></td><td>Chân cao su 0,5 + đế 0,3 + vách 40 + trần 0,3. Thân 27 × 27</td></tr>
         </tbody>
       </table>
@@ -258,7 +276,7 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
     <div class="card">
       <b>Giới hạn rác bỏ vào</b>
       <ul style="padding-left:18px;margin:8px 0 12px;font-size:14.5px">
-        <li><b>Dài ≤ 14 cm, nặng ≤ 150 g.</b> Phù hợp: lon 330 ml (12 cm), chai nhựa nhỏ 250–330 ml, giấy vo, pin, vỏ trái cây, ly nhựa bóp dẹp.</li>
+        <li><b>Dài ≤ 14 cm, nặng ≤ 150 g.</b> Phù hợp: lon 330 ml (12 cm), chai nhựa nhỏ 250–330 ml, giấy vo, vỏ trái cây, ly nhựa bóp dẹp.</li>
         <li><b>Chai 500 ml (~21 cm) không vừa.</b> Chai dài hơn khay nên sẽ chúc đầu và rơi lệch thùng.</li>
       </ul>
       <b>Muốn bỏ được chai 500 ml thì phóng to ×1,25</b>
@@ -293,12 +311,13 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       <table class="tbl" style="margin-top:6px">
         <thead><tr><th>#</th><th>Tấm</th><th class="num">Kích thước</th><th class="num">SL</th><th>Ghi chú cắt</th></tr></thead>
         <tbody>
-          <tr><td class="mono">K</td><td>Vách sau (tấm 1)</td><td class="num mono">27 × 40</td><td class="num">1</td><td><b>Đã cắt.</b> HC-SR04 mặt trong, tâm cao 24 cm. Pi mặt ngoài. Lỗ Ø1,5 sát đáy cho dây servo</td></tr>
+          <tr><td class="mono">K</td><td>Vách sau (tấm 1)</td><td class="num mono">27 × 40</td><td class="num">1</td><td><b>Đã cắt.</b> Pi mặt ngoài. Lỗ Ø1,5 sát đáy cho dây servo</td></tr>
           <tr><td class="mono">F</td><td>Thanh trước (tấm 1)</td><td class="num mono">6,5 × 40</td><td class="num">2</td><td>Cắt từ dải 13 × 40 bên cạnh K, chia đôi theo chiều dọc. Nếu đã cắt 41 thì xén bớt 1 cm</td></tr>
           <tr><td class="mono">T</td><td>Trần (tấm 2)</td><td class="num mono">27 × 27</td><td class="num">1</td><td>Bản lề băng keo vải một cạnh. Lỗ Ø1 cm cho cáp camera</td></tr>
           <tr><td class="mono">Đ</td><td>Đế (tấm 2)</td><td class="num mono">30 × 30</td><td class="num">1</td><td>Nguyên miếng. Dán 4 chân cao su ở mặt dưới</td></tr>
           <tr><td class="mono">g</td><td>Gá camera (tấm 2)</td><td class="num mono">5 × 5</td><td class="num">1</td><td>Khoét lỗ Ø8 mm cho ống kính</td></tr>
-          <tr><td class="mono">g</td><td>Gá HC-SR04 (tấm 2)</td><td class="num mono">5 × 2,5</td><td class="num">1</td><td>Dán vuông góc vào mặt trong vách sau</td></tr>
+          <tr><td class="mono">g</td><td>Gá HC-SR04 trên cửa (tấm 2)</td><td class="num mono">15 × 4</td><td class="num">1</td><td>Bắc ngang đỉnh khe, dán vào 2 thanh trước</td></tr>
+          <tr><td class="mono">g</td><td>Gá HC-SR04 đầy thùng (tấm 2)</td><td class="num mono">5 × 2,5</td><td class="num">1</td><td>Dán nghiêng trên cột đỡ</td></tr>
         </tbody>
         <tfoot><tr><td></td><td colspan="2">Dùng / có</td><td class="num" colspan="2">≈ 3 270 / 4 800 cm² (68%)</td></tr></tfoot>
       </table>
@@ -322,7 +341,6 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
           <tr><td>Khay</td><td class="num mono">16 × 12 × 2</td><td>Hộp nhựa cắt bỏ 2 đầu, hoặc bìa hồ sơ nhựa PP gấp 2 mép</td></tr>
           <tr><td>Cột đỡ servo A</td><td class="num mono">3 × 3 × 14,5</td><td>Gỗ vụn, hoặc ống giấy cứng nhồi bìa</td></tr>
           <tr><td>Lót trắng buồng chụp</td><td class="num mono">≈ 0,28 m²</td><td>Phần trên 4 vách (18–40 cm) + trần, khoảng <b>5 tờ A4</b> giấy trắng hoặc decal</td></tr>
-          <tr><td>Giấy can tán sáng đèn</td><td class="num mono">2 × (12 × 3)</td><td>Dán trên 2 đoạn LED</td></tr>
         </tbody>
       </table>
     </div>
@@ -337,7 +355,7 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
 <!-- ============ BUILD GUIDE ============ -->
 <section id="guide">
   <h2>Hướng dẫn lắp toàn máy từng bước</h2>
-  <p class="muted" style="max-width:860px">10 bước, lắp từ đế lên trần rồi mới đi dây và cân chỉnh. Bấm <b>"Bước ▶"</b> để xem chi tiết mới bay vào đúng chỗ (tô màu cam), kéo chuột để xoay xem. Kích thước từng tấm có trong mục <a href="#cut">Bản cắt</a>.</p>
+  <p class="muted" style="max-width:860px">11 bước, lắp từ đế lên trần rồi mới đi dây và cân chỉnh. Bấm <b>"Bước ▶"</b> để xem chi tiết mới bay vào đúng chỗ (tô màu cam), kéo chuột để xoay xem. Kích thước từng tấm có trong mục <a href="#cut">Bản cắt</a>.</p>
   <div class="stage">
     <div class="view" id="guideView">
       <div class="hud"><div class="chip" id="gTitle">Toàn máy</div><div class="chip mono" id="gCount">0 / 10</div></div>
@@ -403,7 +421,7 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
         <tr><td><b>Đế</b></td><td>Formex 3 mm 30 × 30 cm, 4 chân cao su</td><td>Phẳng. Formex nhẹ nên đặt máy sát tường hoặc chèn vật nặng nhỏ dưới thùng nếu thấy chòng chành</td></tr>
       </tbody>
     </table>
-    <p class="muted" style="font-size:13.5px;margin:8px 0 0">Gia cố các góc carton bằng que kem hoặc đũa tre dán keo nến. Mặt carton gần thùng rác thực phẩm thì dán băng keo trong để chống ẩm.</p>
+    <p class="muted" style="font-size:13.5px;margin:8px 0 0">Gia cố các góc carton bằng que kem hoặc đũa tre dán keo nến. Mặt carton gần thùng Rác bio thì dán băng keo trong để chống ẩm.</p>
   </div>
 
   <div class="grid2" style="margin-top:14px">
@@ -412,7 +430,7 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       <ul style="padding-left:18px;margin:8px 0 0">
         <li><b>Servo B (lật):</b> tình huống nặng nhất là rác 150 g trượt ra tới đầu khay, cách trục 8 cm. Lực cần là <span class="mono">0,15 kg × 8 cm = 1,2 kg·cm</span>, SG90 <b>dư khoảng 1,5 lần</b>. Khay cân bằng quanh trục nên khi trống gần như không tốn lực.</li>
         <li><b>Servo A (xoay):</b> phần đè lên trục gồm servo B 9 g + khay 20 g + tấm và cột đỡ 15 g + rác ≤ 150 g, tổng khoảng 0,2 kg. Nhờ có cột đỡ chốt, trục servo B không còn bị khay kéo lệch.</li>
-        <li><b>Giới hạn:</b> chỉ dùng cho rác <b>≤ 150 g</b> như chai nhựa rỗng, lon, giấy, pin, vỏ trái cây. Muốn chịu nặng hơn thì thay bằng <b>MG90S</b> (cùng cỡ, bánh răng kim loại), không cần sửa gì khác.</li>
+        <li><b>Giới hạn:</b> chỉ dùng cho rác <b>≤ 150 g</b> như chai nhựa rỗng, lon, giấy, vỏ trái cây. Muốn chịu nặng hơn thì thay bằng <b>MG90S</b> (cùng cỡ, bánh răng kim loại), không cần sửa gì khác.</li>
       </ul>
     </div>
     <div class="card calc">
@@ -482,7 +500,8 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       <text class="p" x="375" y="334">GPIO5 ··· pin 29 LED xanh</text>
       <text class="p" x="375" y="356">GPIO6 ··· pin 31 LED đỏ</text>
       <text class="p" x="375" y="378">GPIO26 ·· pin 37 Còi</text>
-      <text class="p" x="375" y="400">GPIO27 ·· pin 13 Đèn</text>
+      <text class="p" x="375" y="400">GPIO17/22 · pin 11/15</text>
+      <text class="p" x="375" y="416">GPIO20/21 · pin 38/40</text>
       <text class="p" x="530" y="246">pin 32</text><text class="s" x="530" y="262">GPIO12</text>
       <text class="p" x="530" y="300">pin 33</text><text class="s" x="530" y="316">GPIO13</text>
       <rect class="blk" x="740" y="120" width="190" height="70" rx="8"/>
@@ -494,23 +513,29 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       <path class="w g" d="M485 84 V170"/><text class="s" x="492" y="130">GND chung (bắt buộc)</text>
       <path class="w sg" d="M610 255 H660 V155 H740"/><path class="w sg" d="M610 308 H720 V265 H740"/>
       <rect class="blk" x="30" y="40" width="220" height="110" rx="8"/>
-      <text class="t" x="45" y="66">HC-SR04 (vách sau)</text>
+      <text class="t" x="45" y="66">HC-SR04 khay (trên cửa)</text>
       <text class="s" x="45" y="86">VCC 5V · TRIG trực tiếp</text>
       <text class="s" x="45" y="104">ECHO → chia áp 1kΩ / 2kΩ</text>
       <text class="s" x="45" y="122">(5V → 3.3V, tránh cháy GPIO)</text>
       <path class="w v5" d="M250 60 H300 V242 H360"/><path class="w g" d="M250 80 H290 V264 H360"/>
       <path class="w sg" d="M250 115 H320 V286 H360"/><path class="w v3" d="M250 135 H330 V308 H360"/>
+      <rect class="blk" x="30" y="170" width="220" height="110" rx="8"/>
+      <text class="t" x="45" y="196">HC-SR04 đầy thùng (cột)</text>
+      <text class="s" x="45" y="216">VCC 5V · TRIG → GPIO17</text>
+      <text class="s" x="45" y="234">ECHO → chia áp → GPIO22</text>
+      <path class="w sg" d="M250 215 H345 V396 H360"/>
       <rect class="blk" x="30" y="300" width="220" height="110" rx="8"/>
       <text class="t" x="45" y="326">LED xanh / đỏ + còi</text>
       <text class="s" x="45" y="346">LED nối tiếp R 220Ω</text>
       <text class="s" x="45" y="364">Còi active 3.3–5V; nếu 5V</text>
       <text class="s" x="45" y="382">thì đóng ngắt qua 2N2222</text>
       <path class="w sg" d="M250 330 H360"/><path class="w sg" d="M250 352 H360"/><path class="w sg" d="M250 374 H360"/>
+
       <rect class="blk" x="740" y="350" width="190" height="80" rx="8"/>
-      <text class="t" x="755" y="376">LED dây 5V (trần)</text>
-      <text class="s" x="755" y="396">qua module MOSFET D4184</text>
-      <text class="s" x="755" y="414">chỉ bật lúc chụp</text>
-      <path class="w sg" d="M610 396 H740"/>
+      <text class="t" x="755" y="376">HX711 + load cell</text>
+      <text class="s" x="755" y="396">VCC 3.3V · DT → GPIO20</text>
+      <text class="s" x="755" y="414">SCK → GPIO21</text>
+      <path class="w sg" d="M610 412 H740"/>
       <rect class="blk" x="360" y="470" width="250" height="64" rx="8"/>
       <text class="t" x="375" y="496">Camera OV5647 (CSI, giữa trần)</text>
       <text class="s" x="375" y="516">cáp CSI 30 cm dọc trần ra vách sau</text>
@@ -532,24 +557,25 @@ svg text{font-family:"Be Vietnam Pro",sans-serif}
       <h3>config/bins.json</h3>
 <pre><code>{
   "bins": [
-    {"id":1,"name":"Rác tái chế",  "rotate":45, "tilt":45,
-     "classes":["plastic","metal","paper","cardboard"]},
-    {"id":2,"name":"Rác thực phẩm","rotate":135,"tilt":45,
+    {"id":1,"name":"Giấy",            "pan":45, "tilt_dir":-1,
+     "classes":["paper","cardboard"]},
+    {"id":2,"name":"Nhựa & kim loại", "pan":135,"tilt_dir":-1,
+     "classes":["plastic","metal"]},
+    {"id":3,"name":"Rác bio",         "pan":45, "tilt_dir":1,
      "classes":["biological"]},
-    {"id":3,"name":"Rác thải khác","rotate":45, "tilt":135,
-     "classes":["trash","clothes","shoes","glass"]},
-    {"id":4,"name":"Rác nguy hại", "rotate":135,"tilt":135,
-     "classes":["battery"]}
+    {"id":4,"name":"Rác khác",        "pan":135,"tilt_dir":1,
+     "classes":["glass","trash","clothes"]}
   ],
   "confident_threshold": 0.6,
-  "uncertain_bin": 3
+  "uncertain_bin": 4
 }</code></pre>
       <h3>config/hardware.json (chỉ đổi các dòng này)</h3>
 <pre><code>"chute_rest_angle": 90,
 "tray_rest_angle": 90,    // trước là 0: khay giờ nằm ngang ở giữa
 "servo_max_pulse_ms": 2.4 // SG90 clone; dò lại bằng calibrate.py
-"trigger_cm": 14,         // vách sau cách tâm khay ~13 cm
-"clear_cm": 17</code></pre>
+"trigger_mode": "hand",
+"trigger_cm": 16,         // siêu âm trên cửa: tay vào &lt; 16 cm
+"clear_cm": 25</code></pre>
       <h3>Cài pigpio cho xung ổn định</h3>
 <pre><code>sudo apt install pigpio python3-pigpio
 sudo systemctl enable --now pigpiod
@@ -570,7 +596,7 @@ export GPIOZERO_PIN_FACTORY=pigpio   # thêm vào file service systemd</code></p
     self.act.ok_blink()
     return "BIN"
 # sau đó process_one() gọi _rest(): A về 90°, chờ 0,5 s, detach</code></pre>
-      <p class="muted" style="font-size:14px"><code>Decision</code> trong <code>decider.py</code> đổi trường <code>angle</code> thành 2 trường <code>rotate</code>, <code>tilt</code> lấy từ <code>bins.json</code>. Nếu vẫn muốn từ chối pin như hiện tại, giữ mục <code>reject</code> và dùng thùng 4 cho thủy tinh.</p>
+      <p class="muted" style="font-size:14px">Model nhận 8 lớp: biological, cardboard, clothes, glass, metal, paper, plastic, trash. Xác suất lớp cao nhất dưới <code>confident_threshold</code> thì rác vào thùng 4.</p>
     </div>
   </div>
 </section>
@@ -588,7 +614,7 @@ export GPIOZERO_PIN_FACTORY=pigpio   # thêm vào file service systemd</code></p
   </div>
   <div class="grid2" style="margin-top:14px">
     <div class="card"><div class="muted" style="font-size:13px">Cần mua thêm nếu đã có Pi, thẻ nhớ, nguồn Pi</div><div class="total-big" id="bigTotal"></div></div>
-    <div class="card" style="font-size:14.5px"><b>Những khoản không cần mua:</b> PCA9685 (Pi có sẵn 2 kênh PWM cứng), động cơ bước + driver + công tắc hành trình (đã có 2 servo), Pi 5, module relay và IRF520 (dùng module MOSFET D4184 / AO3400 là đủ).</div>
+    <div class="card" style="font-size:14.5px"><b>Những khoản không cần mua:</b> PCA9685 (Pi có sẵn 2 kênh PWM cứng), động cơ bước + driver + công tắc hành trình (đã có 2 servo), Pi 5, module relay.</div>
   </div>
 </section>
 </div>
@@ -598,16 +624,16 @@ export GPIOZERO_PIN_FACTORY=pigpio   # thêm vào file service systemd</code></p
 <script>
 const DEG = Math.PI/180;
 const BINS = [
-  {id:1,name:"Rác tái chế",  short:"Tái chế",  color:"#2f6fd6",rot:45, tilt:45, classes:"plastic, metal, paper, cardboard"},
-  {id:2,name:"Rác thực phẩm",short:"Thực phẩm",color:"#2e9e5b",rot:135,tilt:45, classes:"biological"},
-  {id:3,name:"Rác thải khác",short:"Khác",     color:"#6b7280",rot:45, tilt:135,classes:"trash, clothes, shoes, glass, không chắc"},
-  {id:4,name:"Rác nguy hại", short:"Nguy hại", color:"#d9472b",rot:135,tilt:135,classes:"battery"},
+  {id:1,name:"Giấy",           short:"Giấy",           color:"#2f6fd6",rot:45, tilt:45, classes:"paper, cardboard"},
+  {id:2,name:"Nhựa & kim loại",short:"Nhựa & kim loại",color:"#c98a12",rot:135,tilt:45, classes:"plastic, metal"},
+  {id:3,name:"Rác bio",        short:"Rác bio",        color:"#2e9e5b",rot:45, tilt:135,classes:"biological"},
+  {id:4,name:"Rác khác",       short:"Rác khác",       color:"#d9472b",rot:135,tilt:135,classes:"glass, trash, clothes, không chắc"},
 ];
 const ITEMS = [
-  {label:"Chai nhựa",cls:"plastic",bin:1,kind:"bottle"},{label:"Lon nhôm",cls:"metal",bin:1,kind:"can"},
-  {label:"Vỏ chuối",cls:"biological",bin:2,kind:"banana"},{label:"Lõi táo",cls:"biological",bin:2,kind:"apple"},
-  {label:"Giấy vo",cls:"trash",bin:3,kind:"crumple"},{label:"Mảnh kính",cls:"glass",bin:3,kind:"glass"},
-  {label:"Pin AA",cls:"battery",bin:4,kind:"battery"},{label:"Pin vuông",cls:"battery",bin:4,kind:"battery9"},
+  {label:"Giấy vo",cls:"paper",bin:1,kind:"crumple"},{label:"Hộp carton",cls:"cardboard",bin:1,kind:"carton"},
+  {label:"Chai nhựa",cls:"plastic",bin:2,kind:"bottle"},{label:"Lon nhôm",cls:"metal",bin:2,kind:"can"},
+  {label:"Vỏ chuối",cls:"biological",bin:3,kind:"banana"},{label:"Mảnh kính",cls:"glass",bin:4,kind:"glass"},
+  {label:"Vải vụn",cls:"clothes",bin:4,kind:"cloth"},{label:"Rác khác",cls:"trash",bin:4,kind:"trash"},
 ];
 /* scale: 1 đơn vị = 16 cm */
 
@@ -732,26 +758,38 @@ box(1.875,0.02,1.875,M(0xe9e6df,{roughness:.6}),0,0.05,0,scene);
 
 // bins
 const A=0.45, BS=0.6875, BH=0.875, WT=0.025, BIN_TOP=0.06+BH;
+const SCALE_BIN=2, SC_H=0.125;                          // cân dày 2 cm dưới đáy thùng 2
+const binH=id=>id===SCALE_BIN?BH-SC_H:BH, binY=id=>0.06+(id===SCALE_BIN?SC_H:0);
+function scaleUnit(parent,[x,z]){                       // tấm đáy + miếng kê + load cell thanh + tấm đỡ thùng + HX711
+  const ply=M(0xc9a36b,{roughness:.8}), alu=M(0xc2c6cc,{metalness:.7,roughness:.35});
+  box(BS*0.9,0.028,BS*0.9,ply,x,0.074,z,parent);
+  box(0.12,0.018,0.1,ply,x-0.18,0.097,z,parent);
+  box(0.5,0.05,0.08,alu,x,0.131,z,parent);
+  box(0.12,0.012,0.1,ply,x+0.18,0.162,z,parent);
+  box(BS*0.9,0.02,BS*0.9,ply,x,0.178,z,parent);
+  box(0.2,0.025,0.13,M(0x1f7a3d),x-0.45,0.073,z+0.2,parent);
+}
 const binXZ={1:[A,A],2:[-A,A],3:[-A,-A],4:[A,-A]};
 function makeLabel(text,color){
   const c=document.createElement("canvas"); c.width=512; c.height=128; const g=c.getContext("2d");
   g.fillStyle=color; g.beginPath(); if(g.roundRect) g.roundRect(4,4,504,120,28); else g.rect(4,4,504,120); g.fill();
-  g.fillStyle="#fff"; g.font="600 58px 'Be Vietnam Pro', sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(text,256,66);
+  g.fillStyle="#fff"; g.font="600 58px 'Be Vietnam Pro', sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillText(text,256,66,480);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));
   s.scale.set(0.9,0.225,1); s.renderOrder=10; return s;
 }
 BINS.forEach(b=>{
   const [cx,cz]=binXZ[b.id]; b.cx=cx; b.cz=cz;
-  const mat=M(b.color,{roughness:.45}); const g=new THREE.Group(); g.position.set(cx,0.06,cz); scene.add(g); b.group=g;
+  const mat=M(b.color,{roughness:.45}); const g=new THREE.Group(); g.position.set(cx,binY(b.id),cz); scene.add(g); b.group=g;
+  const bh=binH(b.id); if(b.id===SCALE_BIN) scaleUnit(scene,[cx,cz]);
   const bagM=new THREE.MeshStandardMaterial({color:0x222222,roughness:.9,transparent:true,opacity:.35,side:THREE.DoubleSide});
-  const bag=new THREE.Mesh(new THREE.BoxGeometry(BS+0.03,0.12,BS+0.03),bagM); bag.position.y=BH-0.03; g.add(bag); // mép túi nilon lật ra ngoài miệng thùng
+  const bag=new THREE.Mesh(new THREE.BoxGeometry(BS+0.03,0.12,BS+0.03),bagM); bag.position.y=bh-0.03; g.add(bag); // mép túi nilon lật ra ngoài miệng thùng
   // ke chặn chữ L trên sàn: đẩy thùng vào là đúng vị trí dưới điểm rơi
   const keM=M(0x444444);
   box(0.05,0.05,BS*0.5,keM,cx-Math.sign(cx)*(BS/2+0.03),0.085,cz,scene);
   box(BS*0.5,0.05,0.05,keM,cx,0.085,cz-Math.sign(cz)*(BS/2+0.03),scene);
   box(BS,WT,BS,mat,0,WT/2,0,g);
-  box(BS,BH,WT,mat,0,BH/2,BS/2-WT/2,g); box(BS,BH,WT,mat,0,BH/2,-BS/2+WT/2,g);
-  box(WT,BH,BS,mat,BS/2-WT/2,BH/2,0,g); box(WT,BH,BS,mat,-BS/2+WT/2,BH/2,0,g);
+  box(BS,bh,WT,mat,0,bh/2,BS/2-WT/2,g); box(BS,bh,WT,mat,0,bh/2,-BS/2+WT/2,g);
+  box(WT,bh,BS,mat,BS/2-WT/2,bh/2,0,g); box(WT,bh,BS,mat,-BS/2+WT/2,bh/2,0,g);
   const lb=makeLabel(`${b.id} · ${b.short}`,b.color); lb.position.set(cx*2.15,0.45,cz*2.15); scene.add(lb);
 });
 
@@ -791,14 +829,23 @@ box(0.16,0.02,0.16,M(0x1f7a3d),0,CEIL-0.025,0,scene);
 cyl(0.04,0.04,0.05,darkM,0,CEIL-0.06,0,scene);
 cyl(0.022,0.022,0.01,M(0x2a4b8f,{metalness:.8,roughness:.1}),0,CEIL-0.09,0,scene);
 box(0.1,0.005,0.6,M(0xcccccc),0,CEIL-0.018,-0.35,scene); // CSI ribbon
-// LED bars
-const ledM=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x000000});
-box(0.06,0.02,0.6,ledM,0.35,CEIL-0.03,0,scene); box(0.06,0.02,0.6,ledM,-0.35,CEIL-0.03,0,scene);
-const spots=[0.35,-0.35].map(x=>{const s=new THREE.SpotLight(0xffffff,0,4,0.75,0.6); s.position.set(x,CEIL-0.05,0); s.target.position.set(0,TRAY_SURF,0); scene.add(s,s.target); return s;});
-// HC-SR04 on back wall
-const SON_Y=TRAY_SURF+0.2, SON_Z=-CH+0.03;
-box(0.28,0.13,0.015,M(0x1f5fbf),0,SON_Y,SON_Z-0.005,scene);
-[-0.08,0.08].forEach(x=>{ const c=cyl(0.05,0.05,0.07,metalM,x,SON_Y,SON_Z+0.035,scene); c.rotation.x=Math.PI/2; });
+// HC-SR04 khay: trên đỉnh cửa đặt tay, chiếu xuống, cạnh dài của mạch dọc theo chiều tay vào (trục z)
+const SON_Y=0.06+38/16, SON_Z=W-0.15, SON_LEN=SON_Y-0.06;
+const FILL_POS=new THREE.Vector3(-0.09,0.06+14.2/16,0.09), FILL_DIR=new THREE.Vector3(-0.45,-0.7,0.45).normalize();
+const beamM=()=>new THREE.MeshBasicMaterial({color:0xe0a21b,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
+function traySonar(parent){
+  box(2*WIN_X,0.02,0.26,M(0xf2efe6),0,SON_Y+0.025,W-0.13,parent);
+  box(0.13,0.015,0.28,M(0x1f5fbf),0,SON_Y+0.005,SON_Z,parent);
+  [-0.08,0.08].forEach(z=>cyl(0.05,0.05,0.07,M(0xb9bcc2,{metalness:.7,roughness:.3}),0,SON_Y-0.035,SON_Z+z,parent));
+}
+function fillSonar(parent,mat){
+  const g=new THREE.Group(); g.position.copy(FILL_POS); g.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),FILL_DIR); parent.add(g);
+  box(0.28,0.13,0.015,M(0x1f5fbf),0,0,0,g);
+  [-0.08,0.08].forEach(x=>{ const c=cyl(0.045,0.045,0.06,M(0xb9bcc2,{metalness:.7,roughness:.3}),x,0,0.035,g); c.rotation.x=Math.PI/2; });
+  const len=0.9, beam=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(12*DEG)*len,len,24,1,true),mat);
+  beam.rotation.x=-Math.PI/2; beam.position.z=0.07+len/2; g.add(beam);
+}
+traySonar(scene);
 // Raspberry Pi outside back
 box(0.53,0.35,0.04,M(0x1f7a3d),0,CEIL-0.45,-W-FT-0.03,scene);
 box(0.12,0.08,0.06,metalM,0.18,CEIL-0.55,-W-FT-0.07,scene);
@@ -813,11 +860,10 @@ const frustMat=new THREE.LineBasicMaterial({color:0x2f6fd6,transparent:true,opac
 zones.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(fpts),frustMat));
 const footM=new THREE.MeshBasicMaterial({color:0x2f6fd6,transparent:true,opacity:.08,depthWrite:false,side:THREE.DoubleSide});
 const foot=new THREE.Mesh(new THREE.PlaneGeometry(2*hx,2*hz),footM); foot.rotation.x=-Math.PI/2; foot.position.y=TRAY_SURF+0.006; zones.add(foot);
-const SON_LEN=1.35;
-const sonarM=new THREE.MeshBasicMaterial({color:0xe0a21b,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide});
-const sonar=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(15*DEG)*SON_LEN,SON_LEN,24,1,true),sonarM);
-sonar.rotation.x=-Math.PI/2; sonar.rotation.z=0; sonar.position.set(0,SON_Y,SON_Z+0.07+SON_LEN/2);
-sonar.rotateX(5*DEG); zones.add(sonar);
+const sonarM=beamM();
+const sonar=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(9*DEG)*SON_LEN,SON_LEN,24,1,true),sonarM);
+sonar.position.set(0,SON_Y-SON_LEN/2,SON_Z); zones.add(sonar);
+fillSonar(scene,beamM());
 
 /* ---- main UI ---- */
 const S={a:90,b:90};
@@ -854,6 +900,9 @@ function makeItem(kind){
   }else if(kind==="battery"){ cyl(0.04,0.04,0.2,M(0x1d1f22),0,0,0,g).rotation.z=Math.PI/2; cyl(0.041,0.041,0.07,M(0xe0a21b),0.065,0,0,g).rotation.z=Math.PI/2;
     cyl(0.015,0.015,0.02,metalM,0.11,0,0,g).rotation.z=Math.PI/2; h=0.04;
   }else if(kind==="battery9"){ box(0.12,0.17,0.07,M(0x2457b8),0,0,0,g); cyl(0.015,0.015,0.03,metalM,0.03,0.1,0,g); cyl(0.015,0.015,0.03,metalM,-0.03,0.1,0,g); h=0.085; }
+  if(kind==="carton"){ box(0.24,0.1,0.16,M(0xb98a54,{roughness:.9}),0,0,0,g); box(0.245,0.102,0.03,M(0xd9b98a),0,0,0,g); h=0.05; }
+  if(kind==="cloth"){ box(0.22,0.04,0.18,M(0x7a5ea8,{roughness:1}),0,0,0,g); box(0.14,0.03,0.12,M(0x9a80c4,{roughness:1}),0.02,0.03,0.01,g).rotation.y=0.5; h=0.04; }
+  if(kind==="trash"){ const t=new THREE.Mesh(new THREE.IcosahedronGeometry(0.09,0),M(0x6b7280,{flatShading:true,roughness:.9})); t.scale.y=0.7; t.castShadow=true; g.add(t); h=0.065; }
   g.scale.setScalar(0.8); g.userData.h=h*0.8; return g;
 }
 
@@ -876,9 +925,9 @@ async function runDrop(idx){
   for(let i=0;i<3;i++){ sonarM.opacity=.35; await wait(120); sonarM.opacity=.14; await wait(80); }
   await wait(150);
   step(2);
-  ledM.emissive.setHex(0xffffff); spots.forEach(s=>s.intensity=1.6); footM.opacity=.22;
+  footM.opacity=.22;
   for(let i=0;i<5;i++){ await wait(100); frustMat.opacity = i%2?.7:1; }
-  ledM.emissive.setHex(0x000000); spots.forEach(s=>s.intensity=0); footM.opacity=.08;
+  footM.opacity=.08;
   const conf=(0.78+Math.random()*0.2).toFixed(2);
   resultEl.innerHTML=`<b>${it.label}</b> → <span class="mono">${it.cls} ${conf}</span> → <span style="color:${bin.color};font-weight:700">Thùng ${bin.id}: ${bin.name}</span>`;
   await wait(200);
@@ -1016,13 +1065,15 @@ const gu=buildDropUnit(ROOT_Y-0.06); gu.root.position.y=ROOT_Y; gS.add(gu.root);
 reg("pillar",gu.parts[0].g,[0,1.6,0]);
 gu.parts.slice(1).forEach((p,i)=>reg("unit",p.g,[0,0.9+i*0.18,0]));
 // 3 thùng
-BINS.forEach(b=>{ const [cx,cz]=binXZ[b.id]; const g=GG(); g.position.set(cx,0.06,cz);
+BINS.forEach(b=>{ const [cx,cz]=binXZ[b.id]; const g=GG(); g.position.set(cx,binY(b.id),cz); const bh=binH(b.id);
   const mat=M(b.color,{roughness:.45});
   box(BS,WT,BS,mat,0,WT/2,0,g);
-  box(BS,BH,WT,mat,0,BH/2,BS/2-WT/2,g); box(BS,BH,WT,mat,0,BH/2,-BS/2+WT/2,g);
-  box(WT,BH,BS,mat,BS/2-WT/2,BH/2,0,g); box(WT,BH,BS,mat,-BS/2+WT/2,BH/2,0,g);
-  const bag=new THREE.Mesh(new THREE.BoxGeometry(BS+0.03,0.1,BS+0.03),new THREE.MeshStandardMaterial({color:0x222222,transparent:true,opacity:.35})); bag.position.y=BH-0.03; g.add(bag);
+  box(BS,bh,WT,mat,0,bh/2,BS/2-WT/2,g); box(BS,bh,WT,mat,0,bh/2,-BS/2+WT/2,g);
+  box(WT,bh,BS,mat,BS/2-WT/2,bh/2,0,g); box(WT,bh,BS,mat,-BS/2+WT/2,bh/2,0,g);
+  const bag=new THREE.Mesh(new THREE.BoxGeometry(BS+0.03,0.1,BS+0.03),new THREE.MeshStandardMaterial({color:0x222222,transparent:true,opacity:.35})); bag.position.y=bh-0.03; g.add(bag);
   reg("bins",g,[0,1.4+b.id*0.12,0]); });
+// cân dưới đáy thùng 2
+{ const g=GG(); scaleUnit(g,binXZ[SCALE_BIN]); reg("scale",g,[0,1.2,0]); }
 // 5 vách sau liền + 2 thanh trước
 reg("walls",box(2*WO,CEIL-0.06,FT,cm(),0,(CEIL+0.06)/2,-W-FT/2,gS),[0,0,-0.9]);
 { const f=GG(), m=cm(), fm=M(0xd97a1f);
@@ -1033,23 +1084,18 @@ reg("walls",box(2*WO,CEIL-0.06,FT,cm(),0,(CEIL+0.06)/2,-W-FT/2,gS),[0,0,-0.9]);
   box(HT,CEIL-DECK,2*W,cm(),s*(W+HT/2),(DECK+CEIL)/2,0,g);
   box(0.03,0.02,2*W,M(0xe6c89a),s*(W-0.015),DECK+0.01,0,g);
   reg("sides",g,[s*0.9,0,0]); });
-// 9 HC-SR04
-{ const g=GG();
-  box(0.3,0.02,0.15,M(0xf2efe6),0,SON_Y-0.075,SON_Z+0.06,g);
-  box(0.28,0.13,0.015,M(0x1f5fbf),0,SON_Y,SON_Z-0.005,g);
-  [-0.08,0.08].forEach(x=>{ const c=cyl(0.05,0.05,0.07,M(0xb9bcc2,{metalness:.7,roughness:.3}),x,SON_Y,SON_Z+0.035,g); c.rotation.x=Math.PI/2; });
-  const beam=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(15*DEG)*SON_LEN,SON_LEN,24,1,true),new THREE.MeshBasicMaterial({color:0xe0a21b,transparent:true,opacity:.14,depthWrite:false,side:THREE.DoubleSide}));
-  beam.rotation.x=-Math.PI/2; beam.position.set(0,SON_Y,SON_Z+0.07+SON_LEN/2); beam.rotateX(5*DEG); g.add(beam);
+// 9 hai cảm biến HC-SR04
+{ const g=GG(); traySonar(g); fillSonar(g,beamM());
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(9*DEG)*SON_LEN,SON_LEN,24,1,true),beamM());
+  beam.position.set(0,SON_Y-SON_LEN/2,SON_Z); g.add(beam);
   reg("sonar",g,[0,0,0.7]); }
-// 10 trần + camera + đèn
+// 10 trần + camera
 { const g=GG();
   box(2*WO,FT,2*W+2*FT,cm(),0,CEIL+FT/2,0,g);
   box(0.3,0.02,0.3,M(0xf2efe6),0,CEIL-0.025,0,g);
   box(0.16,0.02,0.16,M(0x1f7a3d),0,CEIL-0.045,0,g);
   cyl(0.04,0.04,0.05,M(0x1d1f22),0,CEIL-0.08,0,g);
   box(0.1,0.005,0.6,M(0xcccccc),0,CEIL-0.018,-0.35,g);
-  const lm=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x444444});
-  box(0.06,0.02,0.6,lm,0.35,CEIL-0.03,0,g); box(0.06,0.02,0.6,lm,-0.35,CEIL-0.03,0,g);
   const fh=CEIL-0.1-TRAY_SURF, hz=Math.tan(27*DEG)*fh, hx=Math.tan(20.5*DEG)*fh, cp=new THREE.Vector3(0,CEIL-0.1,0);
   const cs=[[hx,hz],[-hx,hz],[-hx,-hz],[hx,-hz]].map(([x,z])=>new THREE.Vector3(x,TRAY_SURF,z)); const pts=[];
   cs.forEach((c,i)=>pts.push(cp,c,c,cs[(i+1)%4]));
@@ -1064,7 +1110,8 @@ reg("walls",box(2*WO,CEIL-0.06,FT,cm(),0,(CEIL+0.06)/2,-W-FT/2,gS),[0,0,-0.9]);
   const tube=(pts,color,r=0.012)=>{ const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),false,"centripetal");
     const m=new THREE.Mesh(new THREE.TubeGeometry(c,80,r,6,false),M(color)); m.castShadow=true; g.add(m); };
   tube([[0.11,ROOT_Y-0.05,0],[0.11,0.12,0],[0.11,0.09,-0.5],[0.11,0.09,-OH-0.04],[0.11,DECK-0.2,-OH-0.05],[0.1,DECK+0.3,-CH-0.07]],0xe07b1f);
-  tube([[0.0,SON_Y,SON_Z],[0.0,SON_Y,-CH-0.07],[-0.1,DECK+0.6,-CH-0.07],[-0.1,DECK+0.4,-CH-0.07]],0x7b4fd1);
+  tube([[0.0,SON_Y+0.04,SON_Z],[0.0,CEIL-0.04,SON_Z-0.2],[0.0,CEIL-0.04,-CH+0.05],[0.0,CEIL-0.2,-CH-0.07]],0x7b4fd1);
+  tube([[-0.1,0.9,0.05],[-0.1,0.12,0.05],[-0.1,0.09,-OH-0.04],[-0.1,DECK+0.4,-CH-0.07]],0x2e9e5b);
   tube([[0.55,0.1,-OH-0.2],[0.4,0.3,-OH-0.12],[0.2,DECK+0.25,-CH-0.07]],0x222222,0.016);
   tube([[0.12,DECK+0.45,-CH-0.07],[0.1,CEIL-0.6,-CH-0.07]],0xd33a2c);
   reg("pi",g,[0,0,-0.9]); }
@@ -1085,13 +1132,20 @@ const GSTEPS=[
       "Dán chân cột vào tâm đế, ép 4 ke tam giác quanh chân cột.",
       "Áp ê-ke hoặc một hộp vuông vào cột để chỉnh thẳng đứng trước khi keo khô."],
   check:"Đỉnh cột cao 14,5 cm so với mặt đế. Lắp cụm thả xong, mặt khay phải ở khoảng 21 cm (cụm thả đo được 6,5 cm từ đế servo A lên mặt khay)."},
+ {k:["scale"],t:"Cân dưới đáy thùng 2",cam:[-2.6,1.8,2.4],tg:[-0.45,0.15,0.45],
+  need:"Load cell thanh + module HX711, 2 tấm đỡ 10 × 10 cm, 2 miếng kê, vít",
+  do:["Bắt một đầu load cell vào tấm đáy qua miếng kê, đầu còn lại vào tấm đỡ thùng qua miếng kê thứ hai, để thanh treo hở ở giữa.",
+      "Đặt cụm cân vào góc của thùng 2. Thùng 2 cắt thấp hơn 2 cm để miệng thùng ngang các thùng khác.",
+      "HX711: nối 4 dây của load cell vào E+, E−, A−, A+.",
+      "Đặt thùng rỗng lên cân rồi tare."],
+  check:"Nhấn nhẹ lên tấm đỡ thì số đổi, thả ra về 0. Nhấc thùng ra thì số âm."},
  {k:["bins"],t:"Gấp 4 thùng chứa",cam:[2.2,2.3,3.0],tg:[0,0.4,0],
   need:"4 dải B 45 × 14, 4 đáy b 11 × 11, túi nilon, dây chun, keo nến",
   do:["Kẻ nếp tại 11 – 22 – 33 – 44 cm trên mỗi dải. Rạch nhẹ lớp mặt ngoài rồi gấp vuông.",
       "Dán mép 1 cm cuối vào cạnh đầu để thành ống vuông 11 × 11.",
       "Dán đáy 11 × 11 vào một đầu, đi một đường keo nến bên trong cho kín.",
       "Lót túi nilon, lật mép túi ra ngoài miệng thùng, giữ bằng dây chun.",
-      "Đặt thùng sát ke chặn. Nhìn từ phía trước: <b>1 Tái chế</b> trước-phải, <b>2 Thực phẩm</b> trước-trái, <b>3 Khác</b> sau-trái, <b>4 Nguy hại</b> sau-phải. Dán nhãn màu lên thùng."],
+      "Đặt thùng sát ke chặn. Nhìn từ phía trước: <b>1 Giấy</b> trước-phải, <b>2 Nhựa &amp; kim loại</b> trước-trái, <b>3 Rác bio</b> sau-trái, <b>4 Rác khác</b> sau-phải. Dán nhãn màu lên thùng."],
   check:"Miệng thùng cao 14 cm, mặt trong vuông, đặt vào ke không bị cấn."},
  {k:["unit"],t:"Cụm thả rác (2 servo + khay)",cam:[1.5,2.1,2.1],tg:[0,1.3,0],
   need:"2 SG90, tấm nối 3 × 17, miếng kê, khay 16 × 12, cột đỡ chốt, vít M3. Nối tạm servo vào Pi theo bước 9 để chỉnh về 90°",
@@ -1116,34 +1170,36 @@ const GSTEPS=[
       "Dán que kem dọc mép dưới mỗi tấm H (mặt trong) để mép không cong và giữ F, K không bị xô ngang.",
       "Bên dưới 18 cm để trống hoàn toàn: đây là lối kéo thùng ra."],
   check:"Nhìn từ hông thấy 2 thùng lọt dưới mép vách hông, kéo ra đẩy vào không vướng. Ấn nhẹ đỉnh máy sang ngang không thấy lắc."},
- {k:["sonar"],t:"Cảm biến siêu âm HC-SR04",cam:[1.4,2.4,1.9],tg:[0,1.9,-0.4],
-  need:"HC-SR04, gá Formex 5 × 2,5, 4 dây dupont cái-cái 20 cm",
-  do:["Dán gá Formex vuông góc vào mặt trong vách sau K, ở giữa chiều ngang.",
-      "Gắn HC-SR04 lên gá: tâm 2 mắt cao hơn mặt khay 3 cm (cách đáy vách khoảng 24 cm), nghiêng lên khoảng 5°.",
-      "Đục lỗ nhỏ trên K ngay sau cảm biến để luồn 4 dây ra ngoài."],
-  check:"Cho khay xoay 45° và 135°: khay và servo B không chạm cảm biến."},
- {k:["ceiling"],t:"Trần, camera và đèn",cam:[2.4,4.2,3.0],tg:[0,2.5,0],
-  need:"Tấm trần Formex T 27 × 27, gá camera 5 × 5, OV5647 + cáp CSI 30 cm, dây LED 5V USB trắng, giấy can",
-  do:["Dán giấy trắng lên mặt dưới trần. Đục lỗ Ø1 cm gần cạnh sau cho cáp CSI và dây đèn.",
+{k:["sonar"],t:"Hai cảm biến siêu âm HC-SR04",cam:[2.4,3.0,3.0],tg:[0,1.6,0.2],
+  need:"2 × HC-SR04, gá Formex 15 × 4 và 5 × 2,5, dây dupont",
+  do:["Bắc gá 15 × 4 ngang đỉnh khe, dán vào 2 thanh trước, cao 38 cm so với đế.",
+      "Gắn HC-SR04 khay lên mặt dưới gá, mắt chiếu xuống, cạnh dài của mạch dọc theo chiều tay đưa vào.",
+      "Dán HC-SR04 thứ hai lên cột đỡ ngay trên miệng thùng, chiếu chéo xuống lòng thùng 2.",
+      "Luồn dây: cảm biến trên cửa đi men trần, cảm biến trên cột đi dọc cột xuống đế, cả hai ra Pi ở vách sau."],
+  check:"Cho khay xoay 45° và 135°: khay không chạm cảm biến. Khay trống đọc khoảng 38 cm."},
+ {k:["ceiling"],t:"Trần và camera",cam:[2.4,4.2,3.0],tg:[0,2.5,0],
+  need:"Tấm trần Formex T 27 × 27, gá camera 5 × 5, OV5647 + cáp CSI 30 cm",
+  do:["Dán giấy trắng lên mặt dưới trần. Đục lỗ Ø1 cm gần cạnh sau cho cáp CSI.",
       "Dán gá camera ở tâm trần. Gắn camera ống kính hướng xuống, cạnh dài của ảnh nằm dọc trước–sau.",
-      "Cắt dây LED tại vạch cắt thành 2 đoạn 10 cm. Dán cách tâm 5,5 cm về hai bên, nối 2 đoạn bằng 2 sợi dây đỏ/đen (hàn vào mép đồng hoặc dùng kẹp nối LED), rồi phủ giấy can lên trên.",
       "Chỉ dán băng keo vải ở một cạnh trần để trần mở lật được như nắp, tiện sửa bên trong.",
       "Vặn ống kính cho nét ở khoảng 17,5 cm: dùng lệnh <code>s</code> trong calibrate.py để chụp thử rồi chỉnh dần."],
-  check:"Ảnh <code>calib.jpg</code> thấy trọn khay, nét, không bị lóa."},
+  check:"Ảnh <code>calib.jpg</code> thấy trọn khay, nét, đủ sáng."},
  {k:["pi"],t:"Raspberry Pi và đi dây",cam:[2.4,2.8,-3.6],tg:[0,1.6,-0.6],
-  need:"Pi 4, breadboard, adapter 5V 2A, tụ 1000µF, điện trở 220Ω/1k/2k, module MOSFET D4184, dây dupont",
+  need:"Pi 4, breadboard, adapter 5V 2A, tụ 1000µF, điện trở 220Ω/1k/2k, dây dupont",
   do:["Gắn Pi lên mặt ngoài vách sau K, phần trên (đế đồng hoặc băng keo 2 mặt dày), breadboard đặt bên dưới.",
       "Cáp CSI: cắm vào cổng CAMERA của Pi, mặt tiếp điểm kim loại hướng về phía cổng HDMI.",
       "Servo: nâu → GND, đỏ → +5V adapter, cam → GPIO12 (servo A) và GPIO13 (servo B). Gắn tụ 1000µF giữa +5V và GND (chân âm vào GND).",
-      "HC-SR04: VCC → 5V (pin 2), GND → GND, TRIG → GPIO23. ECHO → 1kΩ → GPIO24, và nối thêm 2kΩ từ GPIO24 xuống GND.",
-      "Đèn trần: cắt dây USB của đèn, lấy sợi đỏ và đen. 5V (pin 4) → VIN+ module MOSFET, GND → VIN−, OUT+ → dây đỏ LED, OUT− → dây đen LED, chân TRIG/PWM → GPIO27 (pin 13). LED xanh/đỏ ở GPIO5/6 qua điện trở 220Ω. Còi ở GPIO26.",
+      "HC-SR04 khay: VCC → 5V (pin 2), GND → GND, TRIG → GPIO23. ECHO → 1kΩ → GPIO24, và nối thêm 2kΩ từ GPIO24 xuống GND.",
+      "HC-SR04 đầy thùng: VCC → 5V, GND → GND, TRIG → GPIO17 (pin 11). ECHO → 1kΩ → GPIO22 (pin 15), thêm 2kΩ từ GPIO22 xuống GND.",
+      "HX711: VCC → 3.3V, GND → GND, DT → GPIO20 (pin 38), SCK → GPIO21 (pin 40).",
+      "LED xanh/đỏ ở GPIO5/6 qua điện trở 220Ω. Còi ở GPIO26.",
       "Nối GND của adapter với GND của Pi. Bó gọn dây bằng dây rút. Sơ đồ đầy đủ ở mục <a href=\"#hw\">Nối dây</a>."],
   check:"Trước khi cắm điện, dùng đồng hồ đo: giữa 5V và GND không được chập."},
  {k:[],t:"Cân chỉnh và chạy thử",cam:[3.0,3.2,4.0],tg:[0,1.4,0],test:true,
-  need:"Máy đã lắp xong, code đã sửa theo mục <a href=\"#code\">Phần mềm</a> (bins.json có rotate / tilt, trigger_cm 14)",
+  need:"Máy đã lắp xong, code đã sửa theo mục <a href=\"#code\">Phần mềm</a> (bins.json có rotate / tilt, trigger_cm 16, clear_cm 25)",
   do:["<code>python tools/calibrate.py</code>: dùng <code>c</code> và <code>t</code> dò góc thật ứng với 45° / 90° / 135° của từng servo, rồi ghi vào <code>bins.json</code> và <code>hardware.json</code>.",
-      "Lệnh <code>d</code>: đo khoảng cách khi khay trống (phải > 17 cm) và khi có pin AA ở tâm khay (phải < 14 cm).",
-      "Lệnh <code>l</code> rồi <code>s</code>: bật đèn và chụp <code>calib.jpg</code> để kiểm tra độ sáng và độ nét.",
+      "Lệnh <code>d</code>: đo khoảng cách khi khay trống (khoảng 38 cm) và khi đưa tay vào khe (phải < 16 cm).",
+      "Lệnh <code>s</code>: chụp <code>calib.jpg</code> để kiểm tra độ sáng và độ nét.",
       "Chạy <code>python main.py --show-distance --keyboard</code>, đặt thử từng loại rác và xem có rơi đúng thùng không.",
       "Chạy ổn rồi thì bật service systemd để máy tự chạy khi cắm điện."],
   check:"10 lần thả liên tiếp đều rơi đúng thùng, khay về ngang sau mỗi lần thả, không có rác văng ra lối trống."},
@@ -1199,7 +1255,7 @@ goGuide(0);
   const el=(tag,attrs,txt)=>{const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(txt!=null) e.textContent=txt; svg.appendChild(e); return e;};
   const css=getComputedStyle(document.documentElement), C=n=>css.getPropertyValue(n).trim();
   const states=[["chờ ổn định",0,500],["SETTLE",500,1000],["CAPTURE",1000,1600],["CLASSIFY",1600,1750],["ROUTE",1750,2350],["DROP",2350,3150],["AFTER",3150,3550],["REST",3550,4050],["COOLDOWN",4050,5600]];
-  const rows=[["Trạng thái",20],["HC-SR04",72],["LED + camera",112],["Servo A (xoay)",152],["Servo B (lật)",242]];
+  const rows=[["Trạng thái",20],["HC-SR04",72],["Camera",112],["Servo A (xoay)",152],["Servo B (lật)",242]];
   rows.forEach(([n,y])=>el("text",{x:10,y:y+20,fill:C("--ink"),"font-size":13,"font-weight":600},n));
   // grid
   for(let t=0;t<=T;t+=500){ el("line",{x1:x(t),x2:x(t),y1:16,y2:330,stroke:C("--line"),"stroke-width":1}); el("text",{x:x(t),y:348,fill:C("--muted"),"font-size":11,"text-anchor":"middle"},t); }
@@ -1209,11 +1265,11 @@ goGuide(0);
     el("text",{x:(x(a)+x(b))/2,y:39,fill:C("--ink"),"font-size":10.5,"text-anchor":"middle"},n); });
   // sonar
   el("rect",{x:x(0),y:76,width:x(1000)-x(0),height:22,rx:4,fill:C("--wsig"),opacity:.75});
-  el("text",{x:x(500),y:91,fill:"#1b1206","font-size":11,"text-anchor":"middle"},"vật < 14 cm, giữ 500 ms → trigger");
+  el("text",{x:x(500),y:91,fill:"#1b1206","font-size":11,"text-anchor":"middle"},"tay vào < 16 cm, rút ra → trigger");
   el("line",{x1:x(500),x2:x(500),y1:70,y2:104,stroke:C("--ink"),"stroke-width":2});
-  // led
+  // camera
   el("rect",{x:x(1000),y:116,width:x(1600)-x(1000),height:22,rx:4,fill:C("--b1"),opacity:.8});
-  el("text",{x:x(1300),y:131,fill:"#fff","font-size":11,"text-anchor":"middle"},"LED bật · 200 ms + 5 khung");
+  el("text",{x:x(1300),y:131,fill:"#fff","font-size":11,"text-anchor":"middle"},"chụp 5 khung");
   el("rect",{x:x(1600),y:116,width:x(1750)-x(1600),height:22,rx:4,fill:C("--b2"),opacity:.8});
   el("text",{x:x(1675),y:131,fill:"#fff","font-size":10,"text-anchor":"middle"},"AI");
   // servo plots
@@ -1245,7 +1301,8 @@ goGuide(0);
   rect(-13.5,0,-13,40,{fill:"#e9e6df",stroke:ink,"stroke-width":.8});       // vách sau K
   rect(13,0,13.5,40,{fill:"none",stroke:ink,"stroke-width":.8,"stroke-dasharray":"4 3"}); // 2 thanh trước F (sau mặt cắt)
   rect(-13.5,40,13.5,40.3,{fill:"#e9e6df",stroke:ink,"stroke-width":.8});   // trần T dán trên đỉnh vách
-    [[-7.2,"#6b7280"],[7.2,"#2f6fd6"]].forEach(([c,f])=>rect(c-5.5,0,c+5.5,14,{fill:f,opacity:.55,stroke:f}));
+    [[-7.2,"#6b7280"],[7.2,"#2f6fd6"]].forEach(([c,f])=>rect(c-5.5,c>0?2:0,c+5.5,14,{fill:f,opacity:.55,stroke:f}));
+  rect(1.7,0,12.7,2,{fill:"#c9a36b",stroke:ink,"stroke-width":.8}); rect(3.2,0.8,11.2,1.4,{fill:"#c2c6cc"}); // cân dưới thùng 2
   rect(-1.5,0,1.5,14.5,{fill:"#b08a5e"});                                    // cột
   rect(-1.1,14.5,1.1,16.8,{fill:"#2f6fd6"});                                 // servo A
   rect(-1.6,17.2,1.6,17.6,{fill:"#f2efe6",stroke:ink,"stroke-width":.8});    // tấm nối
@@ -1256,12 +1313,14 @@ goGuide(0);
   const a=45*Math.PI/180;
   el("line",{x1:X(-8*Math.cos(a)),y1:Y(22+8*Math.sin(a)),x2:X(8*Math.cos(a)),y2:Y(22-8*Math.sin(a)),stroke:acc,"stroke-width":2,"stroke-dasharray":"6 4",opacity:.7});
   rect(-1.5,39.3,1.5,40,{fill:"#1f7a3d"}); rect(-0.6,38.5,0.6,39.3,{fill:"#1d1f22"}); // camera
-  rect(-7,39.5,-4,40,{fill:"#fff",stroke:mut}); rect(4,39.5,7,40,{fill:"#fff",stroke:mut}); // LED
   el("path",{d:`M${X(0)} ${Y(38.5)} L${X(-8.7)} ${Y(21.2)} M${X(0)} ${Y(38.5)} L${X(8.7)} ${Y(21.2)}`,stroke:C("--b1"),"stroke-width":1.2,"stroke-dasharray":"4 4",fill:"none"});
-  rect(-13,23.2,-12.2,25.2,{fill:"#1f5fbf"});                                    // HC-SR04
-  el("path",{d:`M${X(-12.2)} ${Y(24.2)} L${X(12.8)} ${Y(24.2)}`,stroke:C("--wsig"),"stroke-width":1.5,"stroke-dasharray":"3 4"});
+  rect(6.5,38.3,13,38.7,{fill:"#f2efe6",stroke:ink,"stroke-width":.8});          // gá trên cửa
+  rect(8.7,37.7,13,38.3,{fill:"#1f5fbf"});                                      // HC-SR04 khay (cạnh dài theo chiều tay vào)
+  el("path",{d:`M${X(10.9)} ${Y(37.7)} L${X(10.9)} ${Y(0)}`,stroke:C("--wsig"),"stroke-width":1.5,"stroke-dasharray":"3 4"});
+  rect(-2.4,13.4,-1.5,14.8,{fill:"#1f5fbf"});                                   // HC-SR04 đầy thùng
+  el("path",{d:`M${X(-2.4)} ${Y(14)} L${X(-8)} ${Y(2)}`,stroke:C("--wsig"),"stroke-width":1.5,"stroke-dasharray":"3 4"});
   const lab=(x,y,t)=>el("text",{x:X(x),y:Y(y),fill:mut,"font-size":12},t);
-  lab(-12.4,37.6,"Buồng chụp (lót trắng)"); lab(2,41.4,"Camera OV5647"); lab(-12.2,26.2,"HC-SR04");
+  lab(-12.4,37.6,"Buồng chụp (lót trắng)"); lab(2,41.4,"Camera OV5647"); lab(3,36,"HC-SR04 khay"); lab(-9,16,"HC-SR04 đầy thùng"); lab(2.6,-2,"Cân (thùng 2)");
   lab(6.6,31,"Khe trước"); lab(-12.6,8,"Thùng sau"); lab(2.6,8,"Thùng trước");
   lab(-12.6,15.4,"hông để trống"); lab(1.8,15.2,"Servo A"); lab(1,19.4,"Servo B"); lab(1.8,12.6,"Cột 3×3");
   function dimV(x,y0,y1,t,side=1){
@@ -1325,21 +1384,20 @@ const BOM=[
   {n:"Nguồn Pi 5V 3A USB-C",q:1,p:120,own:true,note:"Đã có"},
   {n:"Camera Pi OV5647 5MP (clone) + cáp CSI 30 cm",q:1,p:110,own:false,note:"Webcam USB cũ cũng chạy được (0đ)"},
   {n:"Servo SG90",q:3,p:22,own:false,note:"2 con dùng + 1 dự phòng; MG90S (~40k) nếu muốn bền hơn"},
-  {n:"Cảm biến siêu âm HC-SR04",q:1,p:20,own:false,note:""},
+  {n:"Cảm biến siêu âm HC-SR04",q:2,p:20,own:false,note:"1 ở cửa đặt tay, 1 đo đầy thùng"},
+  {n:"Load cell thanh + module HX711",q:1,p:60,own:false,note:"Cân dưới đáy thùng 2"},
   {n:"Adapter 5V 2A + jack DC cái",q:1,p:50,own:false,note:"Riêng cho servo; sạc điện thoại 5V 2A cũ cắt đầu cũng được"},
   {n:"Tụ hóa 1000µF 16V",q:2,p:3,own:false,note:"Chống sụt áp khi servo khởi động"},
-  {n:"Điện trở 220Ω ×2, 1kΩ, 2kΩ",q:1,p:5,own:false,note:"Chia áp ECHO + LED báo; bỏ nếu dùng HC-SR04P và module LED"},
-  {n:"Module MOSFET D4184 (hoặc AO3400)",q:1,p:15,own:false,note:"Bật/tắt đèn bằng GPIO27; không mua IRF520"},
+  {n:"Điện trở 220Ω ×2, 1kΩ ×2, 2kΩ ×2",q:1,p:7,own:false,note:"Chia áp ECHO + LED báo; bỏ nếu dùng HC-SR04P và module LED"},
   {n:"LED 5 mm xanh + đỏ",q:1,p:5,own:false,note:"Đèn báo"},
-  {n:"LED dây 5V USB 2835 trắng, 1 m (không vỏ silicon)",q:1,p:30,own:false,note:"Cắt 2 đoạn 10 cm làm đèn trần"},
   {n:"Còi buzzer active 5V",q:1,p:5,own:false,note:""},
   {n:"Breadboard 400 lỗ + dây dupont",q:1,p:45,own:false,note:"Sau này có thể hàn lên PCB lỗ (~10k)"},
-  {n:"Formex 3 mm 40 × 60 cm",q:2,p:60,own:true,note:"Đã có: vách sau, 2 thanh trước, trần, đế, gá camera, gá HC-SR04"},
+  {n:"Formex 3 mm 40 × 60 cm",q:2,p:60,own:true,note:"Đã có: vách sau, 2 thanh trước, trần, đế, gá camera, 2 gá HC-SR04"},
   {n:"Vít M3 + đai ốc, que kem, que xiên tre",q:1,p:10,own:false,note:"Chốt đỡ khay + gia cố carton"},
   {n:"Hộp nhựa làm khay (~16 × 12 cm)",q:1,p:10,own:false,note:"Hộp bút / hộp thực phẩm cũ: 0đ"},
   {n:"Khúc gỗ 3 × 3 × 16 cm (cột servo A)",q:1,p:5,own:false,note:"Gỗ vụn / ống giấy cứng nhồi bìa: 0đ"},
   {n:"Carton cũ (2 vách hông đã cắt, 4 thùng)",q:1,p:0,own:true,note:"Tận dụng thùng cũ"},
-  {n:"Giấy decal trắng / giấy can",q:1,p:10,own:false,note:"Lót buồng chụp + tán sáng đèn"},
+  {n:"Giấy decal trắng / giấy can",q:1,p:10,own:false,note:"Lót buồng chụp"},
   {n:"Chân cao su dán (đế Formex)",q:4,p:1,own:false,note:"Hoặc miếng xốp dính: 0đ"},
   {n:"Keo nến (thỏi) + dây rút",q:1,p:20,own:false,note:"Súng bắn keo ~40k nếu chưa có"},
   {n:"Băng keo vải (bản lề trần) + băng keo trong",q:1,p:15,own:false,note:""},
