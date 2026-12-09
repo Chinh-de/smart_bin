@@ -58,6 +58,9 @@
 
   "trigger_mode": "hand",
   "stream_on": 1,
+  "bg_crop": 1,
+  "bg_skip": 0,
+  "bg_hand_ms": 400,
   "trigger_cm": 16,
   "hand_pings": 3,
   "clear_cm": 25,

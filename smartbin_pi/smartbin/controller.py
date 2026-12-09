@@ -17,6 +17,7 @@ from pathlib import Path
 
 import cv2
 
+from smartbin.background import crop_box, find_object
 from smartbin.servo import RESEAT_DEG
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,8 @@ log = logging.getLogger(__name__)
 CSV_FIELDS = ["timestamp", "event_id", "result", "bin_id", "bin_name", "top_class", "top_prob",
               "top3", "uncertain", "distance_cm", "inference_ms", "total_ms", "image"]
 DROP_ATTEMPTS = 2       # rác chưa rơi hết thì lật lại 1 lần, vẫn còn -> báo lỗi kẹt
+BG_CYCLE_S = 30         # khay trống liên tục ngần này giây thì thay ảnh nền (lấy khung ở giữa chu kỳ)
+BG_AFTER_MOVE_S = 5     # khay vừa chuyển động: chờ hết lắc rồi mới chụp lại nền
 
 
 class Controller:
@@ -40,7 +43,10 @@ class Controller:
         self._distance_log_s = None       # --show-distance ghi đè; không thì đọc hw (web chỉnh được lúc chạy)
         self.manual = threading.Event()   # phím Enter (main.py --keyboard): chạy như khi siêu âm phát hiện vật
         self.commands = queue.Queue()     # lệnh thử servo từ web (smartbin/remote.py), chạy lúc đang chờ vật
-        self.bg, self.bg_t = None, 0.0    # khung hình khay trống gần nhất (_grab_bg)
+        self.bg, self.bg_t = None, 0.0    # ảnh nền khay trống (_grab_bg) và lúc chụp
+        self.bg_due = 0.0                 # != 0: khay vừa chuyển động, tới lúc này thì chụp lại nền
+        self._bg_since, self._bg_seen, self._bg_mid = 0.0, 0.0, None
+        self.hand_s = None                # lượt này tay ở trong khay bao lâu (chỉ chế độ tay)
         self.on_update = None             # lệnh cập nhật firmware từ web: main.py gán (smartbin/firmware.py)
 
     # ---------- tiện ích ----------
@@ -54,14 +60,34 @@ class Controller:
         self._distance_log_s = v
 
     def _grab_bg(self):
-        """Nhớ khung hình lúc khay trống (mỗi giây 1 lần). Dừng cập nhật khi có tay/vật vào, nên lúc nhận diện
-        self.bg là khung ngay trước khi vật xuất hiện, cùng góc khay và độ sáng. Dùng để thử tách nền."""
+        """Gọi mỗi vòng chờ khi khay trống. Chưa có nền, hoặc khay vừa chuyển động xong BG_AFTER_MOVE_S: chụp luôn.
+        Còn lại: trống liên tục BG_CYCLE_S thì lấy khung chụp GIỮA chu kỳ làm nền, hai đầu không dính tay."""
         now = time.time()
-        if now - self.bg_t < 1.0:
+        if now - self._bg_seen > 1.0:          # vừa bị ngắt (tay vào, chạy servo...): đếm lại chu kỳ
+            self._bg_since, self._bg_mid = now, None
+        self._bg_seen = now
+        if now < self.bg_due:
+            return
+        age = now - self._bg_since
+        first = self.bg is None or self.bg_due > 0
+        if not first and (self._bg_mid is not None or age < BG_CYCLE_S / 2) and age < BG_CYCLE_S:
             return
         got = getattr(self.camera, "latest", lambda: None)()
-        if got is not None:
-            self.bg, self.bg_t = got[1], now
+        if got is None:
+            return
+        if first:
+            self.bg, self.bg_t, self.bg_due = got[1], now, 0.0
+        elif age >= BG_CYCLE_S:
+            if self._bg_mid is not None:
+                self.bg, self.bg_t = self._bg_mid
+        else:
+            self._bg_mid = (got[1], now)
+            return
+        self._bg_since, self._bg_mid = now, None
+
+    def _bg_moved(self):
+        """Khay vừa chuyển động: về nghỉ lệch góc đôi chút nên chụp lại nền sau khi hết lắc."""
+        self.bg_due = time.time() + BG_AFTER_MOVE_S
 
     def _set(self, state):
         self.state = state
@@ -154,6 +180,7 @@ class Controller:
                 else:
                     log.warning("Lệnh từ web không hợp lệ: %s", cmd)
                     continue
+                self._bg_moved()
                 log.info("Web: xong lệnh")
                 ran = True
             except Exception:
@@ -205,7 +232,7 @@ class Controller:
             near, far = count(trig) >= k if count and k else d < trig, d > clear
             now = time.time()
             if "hand_since" not in st:
-                if far:
+                if far and not near:
                     self._grab_bg()
                 self._log_distance(d, "chờ tay" + (", GẦN" if near else ""), st)
                 if near:
@@ -219,6 +246,7 @@ class Controller:
                     if now - st["far_since"] >= release:
                         log.info("Siêu âm KHAY: %.1f cm liên tục %.1fs -> đã rút tay (tay ở trong %.1fs) -> bắt đầu "
                                  "nhận diện%s", d, release, st["far_since"] - st["hand_since"], self._sensor_detail())
+                        self.hand_s = st["far_since"] - st["hand_since"]
                         return
                 else:
                     if "far_since" in st:
@@ -287,6 +315,7 @@ class Controller:
         while True:
             self._set("IDLE")
             self.manual.clear()          # phím bấm lúc đang xử lý bị bỏ, không dồn thành lượt sau
+            self.hand_s = None
             self._wait_trigger()
             try:
                 self.process_one()
@@ -310,6 +339,9 @@ class Controller:
         distance = round(self.sensor.distance_cm(), 1)
         log.info("Khoảng cách lúc chụp: %s cm%s", distance, self._sensor_detail())
         self._save_bg_pair(frames[len(frames) // 2])
+        frames = self._use_bg(frames)
+        if frames is None:
+            return
 
         self._set("CLASSIFY")
         probs, inf_ms = self.clf.predict(frames)
@@ -317,6 +349,7 @@ class Controller:
         log.info("Nhận diện: %s", ", ".join(f"{c} {p:.2f}" for c, p in d.top3))
 
         result, message = self._drop(d), d.message
+        self._bg_moved()
         if result == "ERROR":
             message = f"Rác kẹt trên khay sau {DROP_ATTEMPTS} lần lật (định thả vào thùng {d.bin_id})"
 
@@ -334,10 +367,35 @@ class Controller:
             log.error(message)
             self._error_until_clear()
 
+    def _use_bg(self, frames):
+        """Dùng ảnh nền: hw.bg_skip bỏ lượt nghi báo nhầm (trả None), hw.bg_crop cắt quanh vật nhỏ.
+        Lỗi ở đây không được làm hỏng việc nhận diện."""
+        skip, crop = self.hw.get("bg_skip", 0), self.hw.get("bg_crop", 1)
+        if self.bg is None or not (skip or crop):
+            return frames
+        try:
+            mid = frames[len(frames) // 2]
+            box = find_object(self.bg, mid)
+            if box is None:
+                short = self.hand_s is not None and self.hand_s < self.hw.get("bg_hand_ms", 400) / 1000
+                if skip and short:
+                    log.info("Khay trống theo ảnh nền, tay chỉ chớp %.1fs -> coi là siêu âm báo nhầm, bỏ qua", self.hand_s)
+                    return None
+                return frames
+            c = crop_box(mid.shape, box) if crop else None
+            if c is None:
+                return frames
+            x, y, side = c
+            log.info("Vật nhỏ -> cắt ô %dx%d tại (%d, %d) để nhận diện", side, side, x, y)
+            return [f[y:y + side, x:x + side] for f in frames]
+        except Exception:
+            log.exception("Lỗi so ảnh nền, nhận diện cả khung")
+            return frames
+
     def _save_bg_pair(self, obj):
         """Lưu cặp ảnh nền (khay trống ngay trước) + ảnh có vật, đủ độ phân giải, vào bg_pairs/ để thử các cách
         tách nền. Tên: <ngày_giờ>_<tuổi nền, giây>s_bg.jpg / _obj.jpg. Lỗi ghi ảnh không ảnh hưởng lượt chạy."""
-        bg, t, self.bg, self.bg_t = self.bg, self.bg_t, None, 0.0     # mỗi nền dùng 1 lần
+        bg, t = self.bg, self.bg_t
         if bg is None:
             log.info("Chưa có ảnh nền khay trống (bỏ qua lưu cặp ảnh)")
             return
