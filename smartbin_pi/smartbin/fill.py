@@ -18,7 +18,7 @@ import requests
 
 log = logging.getLogger(__name__)
 
-DEFAULTS = {"bin_id": 4, "empty_cm": 40.0, "full_cm": 10.0, "warn_pct": 80, "full_pct": 95,
+DEFAULTS = {"bin_id": 2, "empty_cm": 40.0, "full_cm": 10.0, "warn_pct": 80, "full_pct": 95,
             "period_s": 2.0, "rise_s": 10.0, "empty_s": 30.0}
 
 

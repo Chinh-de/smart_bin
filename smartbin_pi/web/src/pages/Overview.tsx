@@ -4,10 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowRight, Camera, CircleCheck, Download, Inbox, Scale, Sparkles, Video, VideoOff } from 'lucide-react'
 import { api } from '../lib/api'
 import { useDevice } from '../lib/device'
-import { classVi, grams, pct, RESULT_VI, time } from '../lib/format'
+import { grams, pct, RESULT_VI, time } from '../lib/format'
 import { Badge, Button, Card, CardTitle, Empty, PageTitle, Skeleton } from '../components/ui'
 import { useToast } from '../components/toast'
 import { BinCard } from '../components/bins'
+import { ClassTag } from '../components/trash'
 import { EventRow } from './History'
 
 function greeting() {
@@ -83,6 +84,17 @@ export function Overview() {
         </Link>
       )}
 
+      <section className="mb-10">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+          <h2 className="font-serif text-2xl font-semibold">Các thùng</h2>
+          {monitored && <p className="text-sm text-muted">Đang gắn cảm biến: <span className="font-medium text-ink">thùng {monitored.id} · {monitored.name}</span></p>}
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {o.bins?.map((b) => <BinCard key={b.id} bin={b} fill={b.monitored ? fill : null} grams={b.id === o.scale_bin ? o.weight?.grams : null} />)}
+        </div>
+        <p className="mt-3 text-xs text-muted">Mỗi thùng đều có cảm biến độ đầy và cân. Dấu _ là thùng chưa lắp cảm biến (hiện chỉ đếm số lượt rác thả vào).</p>
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
         <Card flush className="lg:col-span-2">
           <div className="relative aspect-video bg-[#171c18]">
@@ -113,14 +125,6 @@ export function Overview() {
           </Card>
         </div>
       </div>
-
-      <section className="mt-10">
-        <h2 className="mb-4 font-serif text-2xl font-semibold">Các thùng</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {o.bins?.map((b) => <BinCard key={b.id} bin={b} fill={b.monitored ? fill : null} />)}
-        </div>
-        <p className="mt-3 text-xs text-muted">Thùng mô phỏng chưa gắn cảm biến: chỉ đếm số lượt rác được thả vào.</p>
-      </section>
 
       <section className="mt-10">
         <div className="mb-4 flex items-center justify-between">
@@ -154,7 +158,7 @@ function LatestResult() {
         <p className="truncate font-medium">
           {e.result === 'BIN' ? (
             <>
-              {classVi(e.top_class)} <span className="text-muted">→ thùng {e.bin_name}</span>
+              {e.top_class ? <ClassTag cls={e.top_class} /> : '—'} <span className="text-muted">→ thùng {e.bin_name}</span>
             </>
           ) : (
             RESULT_VI[e.result]

@@ -15,7 +15,7 @@
   },
 
   "fill": {
-    "bin_id": 4,
+    "bin_id": 2,
     "empty_cm": 40,
     "full_cm": 10,
     "warn_pct": 80,

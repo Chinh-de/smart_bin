@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react'
 import type { BinInfo, Fill } from '../lib/api'
 import { pct } from '../lib/format'
 import { Badge, cx } from './ui'
+import { BinShell, binAccent, ClassTag } from './trash'
 
 export function levelTone(level: Fill['level']) {
   return level === 'full' ? 'bad' : level === 'warn' ? 'warn' : 'good'
@@ -36,36 +37,56 @@ export function FillBar({ fill, size = 'md' }: { fill: Fill | null | undefined; 
   )
 }
 
-export function BinCard({ bin, fill }: { bin: BinInfo; fill: Fill | null | undefined }) {
-  const content = (
-    <>
+const DASH = '_'
+
+/** Thẻ thùng hình thùng rác: mọi thùng đều có độ đầy + cân; thùng chưa lắp cảm biến hiện "_" ở các số đó. */
+export function BinCard({ bin, fill, grams }: { bin: BinInfo; fill: Fill | null | undefined; grams: number | null | undefined }) {
+  const on = bin.monitored
+  const known = !!(on && fill?.fresh && fill.pct !== null)
+  const shell = (
+    <BinShell accent={binAccent(bin.id)} pct={known ? fill!.pct : null} level={fill?.level} installed={on}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-medium text-muted">Thùng {bin.id}</p>
           <h3 className="font-serif text-lg font-semibold leading-tight">{bin.name}</h3>
         </div>
-        {bin.monitored ? <Badge tone={levelTone(fill?.level ?? null)} dot>{levelText(fill)}</Badge> : <Badge><Lock aria-hidden size={12} />Mô phỏng</Badge>}
       </div>
-      <div className="mt-4 flex items-end justify-between gap-3">
+      <div className="mt-2">
+        {on ? <Badge tone={levelTone(fill?.level ?? null)} dot>{levelText(fill)}</Badge> : <Badge><Lock aria-hidden size={12} />Chưa lắp</Badge>}
+      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-3">
         <div>
-          <p className="tabular text-3xl font-semibold">{bin.monitored ? pct(fill?.fresh ? fill.pct : null) : bin.today}</p>
-          <p className="text-xs text-muted">{bin.monitored ? 'độ đầy' : 'lượt hôm nay'}</p>
+          <dt className="text-xs text-muted">Độ đầy</dt>
+          <dd className={cx('tabular text-3xl font-semibold', !known && 'text-muted')}>{known ? pct(fill!.pct) : DASH}</dd>
         </div>
-        {bin.monitored && <FillBar fill={fill} />}
-      </div>
-      {bin.monitored && <p className="mt-3 text-xs text-muted">{bin.today} lượt hôm nay · {bin.since_empty} lượt từ lần đổ trước</p>}
-    </>
+        <div>
+          <dt className="text-xs text-muted">Khối lượng</dt>
+          <dd className={cx('tabular text-xl font-semibold leading-[2.25rem]', grams == null && 'text-muted')}>{grams == null ? DASH : `${Math.round(grams)} g`}</dd>
+        </div>
+      </dl>
+      {!!bin.classes?.length && (
+        <ul className="mt-4 flex flex-wrap gap-1.5">
+          {bin.classes.map((c) => (
+            <li key={c} className="rounded-full bg-sunken/80 px-2.5 py-1 text-xs">
+              <ClassTag cls={c} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-muted">
+        {bin.today} lượt hôm nay{on ? ` · ${bin.since_empty} lượt từ lần đổ trước` : ''}
+      </p>
+    </BinShell>
   )
-  const cls = 'block h-full rounded-2xl border border-line bg-surface p-5'
-  if (!bin.monitored)
+  if (!on)
     return (
-      <div className={cx(cls, 'opacity-70')} title="Thùng mô phỏng: chưa gắn cảm biến, không có trang chi tiết">
-        {content}
+      <div className="h-full opacity-80" title="Thùng này chưa lắp cảm biến độ đầy và cân">
+        {shell}
       </div>
     )
   return (
-    <Link to={`/thung/${bin.id}`} className={cx(cls, 'cursor-pointer transition-colors duration-150 hover:border-moss')}>
-      {content}
+    <Link to={`/thung/${bin.id}`} className="block h-full transition-transform duration-150 hover:-translate-y-0.5">
+      {shell}
     </Link>
   )
 }

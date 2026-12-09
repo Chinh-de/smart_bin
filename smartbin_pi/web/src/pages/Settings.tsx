@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Navigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, Cpu, Download, GripVertical, Home, Loader2, Pencil, Ruler, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, Cpu, Download, Home, Loader2, Pencil, Ruler, Save, Scale, SlidersHorizontal, XCircle } from 'lucide-react'
 import { api, type ConfigField, type FirmwareStep } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { classVi, dateTime, num } from '../lib/format'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { Badge, Button, Card, CardTitle, Confirm, cx, Empty, Field, inputCls, PageTitle, Segmented, Skeleton } from '../components/ui'
 import { useToast } from '../components/toast'
+import { BinShell, binAccent, classIcon } from '../components/trash'
 
 const TABS = [
   { id: 'chung', label: 'Chung' },
@@ -352,11 +353,14 @@ function BinMapper() {
   const [ask, setAsk] = useState(false)
   const [sentId, setSentId] = useState<string | null>(null)
 
+  const { overview } = useDevice()
   const vals = q.data?.values
-  const bins = useMemo(() => {
-    const ids = (q.data?.fields ?? []).map((f) => /^bin\.(\d+)\.name$/.exec(f.key)?.[1]).filter(Boolean).map(Number)
-    return ids.sort((a, b) => a - b).map((id) => ({ id, name: String(vals?.[`bin.${id}.name`] ?? `Thùng ${id}`) }))
-  }, [q.data?.fields, vals])
+  const nameKeys = useMemo(() => new Set((q.data?.fields ?? []).map((f) => f.key).filter((k) => /^bin\.\d+\.name$/.test(k))), [q.data?.fields])
+  const canRename = nameKeys.size > 0                      // Pi bản cũ chưa có trường tên thùng: chỉ kéo thả được
+  const bins = useMemo(
+    () => (overview?.bins ?? []).map((b) => ({ id: b.id, name: String(vals?.[`bin.${b.id}.name`] ?? b.name) })).sort((a, b) => a.id - b.id),
+    [overview?.bins, vals],
+  )
   const classes = useMemo(() => (q.data?.fields ?? []).filter((f) => f.key.startsWith('map.')).map((f) => f.key.slice(4)), [q.data?.fields])
 
   const curBin = (c: string) => Number(vals?.[`map.${c}`])
@@ -385,7 +389,7 @@ function BinMapper() {
   const reset = () => { setMap({}); setNames({}); setPicked(null) }
 
   if (q.isPending) return <Skeleton className="h-40" />
-  if (!q.data?.fields || !bins.length) return <Empty icon={SlidersHorizontal} title="Thùng rác chưa kết nối">Chỉ chỉnh được khi thùng rác đang chạy.</Empty>
+  if (!q.data?.fields || !bins.length || !classes.length) return <Empty icon={SlidersHorizontal} title="Thùng rác chưa kết nối">Chỉ chỉnh được khi thùng rác đang chạy.</Empty>
 
   return (
     <div onKeyDown={(e) => { if (e.key === 'Escape') setPicked(null) }}>
@@ -401,34 +405,35 @@ function BinMapper() {
           const active = over === b.id && dragging !== null
           const renamed = names[b.id] !== undefined && names[b.id].trim() !== b.name
           return (
-            <section
+            <BinShell
               key={b.id}
+              accent={binAccent(b.id)}
+              active={active}
+              role="group"
               aria-label={`Thùng ${b.id}: ${b.name}`}
               onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver(b.id) }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver((o) => (o === b.id ? null : o)) }}
               onDrop={(e) => { e.preventDefault(); const c = e.dataTransfer.getData('text/plain'); if (c) move(c, b.id) }}
-              className={cx(
-                'flex min-h-48 flex-col rounded-2xl border bg-surface p-3 transition-colors',
-                active ? 'border-moss bg-sunken ring-2 ring-moss' : 'border-line',
-              )}
             >
-              <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted">
+              <div className="mb-2 text-xs text-muted">
                 <span className="font-semibold uppercase tracking-wide">Thùng {b.id}</span>
-                <span className="tabular">{mine.length} loại</span>
+                <span className="tabular"> · {mine.length} loại rác</span>
               </div>
               <label className="relative mb-3 block">
                 <span className="sr-only">Tên thùng {b.id}</span>
                 <input
                   maxLength={30}
+                  readOnly={!canRename}
+                  title={canRename ? undefined : 'Thùng rác đang chạy bản cũ, cập nhật firmware để đổi tên thùng'}
                   value={names[b.id] ?? b.name}
                   onChange={(e) => setNames((x) => ({ ...x, [b.id]: e.target.value }))}
                   className={cx(
-                    'min-h-11 w-full rounded-xl border bg-transparent py-2 pl-3 pr-9 font-serif text-lg font-semibold outline-none transition-colors',
+                    'min-h-11 w-full rounded-xl border bg-transparent py-2 pl-3 pr-9 font-serif text-base font-semibold outline-none transition-colors',
                     'hover:border-line focus:border-moss focus:bg-surface',
                     renamed ? 'border-moss' : 'border-transparent',
                   )}
                 />
-                <Pencil aria-hidden size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />
+                {canRename && <Pencil aria-hidden size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted" />}
               </label>
               <ul className="flex flex-1 flex-wrap content-start gap-2">
                 {mine.map((c) => (
@@ -447,7 +452,7 @@ function BinMapper() {
                         dragging === c && 'opacity-40',
                       )}
                     >
-                      <GripVertical aria-hidden size={16} className={picked === c ? 'text-white/80' : 'text-muted'} />
+                      {(() => { const I = classIcon(c); return <I aria-hidden size={18} style={picked === c ? undefined : { color: binAccent(b.id) }} /> })()}
                       {classVi(c)}
                       {moved(c) && <span className={cx('ml-1 rounded-full px-1.5 text-[11px]', picked === c ? 'bg-white/25' : 'bg-moss/15 text-moss')}>mới</span>}
                     </button>
@@ -464,7 +469,7 @@ function BinMapper() {
                   Chuyển &quot;{classVi(picked)}&quot; vào đây
                 </Button>
               )}
-            </section>
+            </BinShell>
           )
         })}
       </div>

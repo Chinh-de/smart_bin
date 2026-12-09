@@ -7,7 +7,8 @@ import { api } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { ago, dateTime, grams, num, pct } from '../lib/format'
 import { Badge, Button, Card, CardTitle, Confirm, Empty, PageTitle, Segmented, Skeleton } from '../components/ui'
-import { FillBar, levelText, levelTone } from '../components/bins'
+import { levelText, levelTone } from '../components/bins'
+import { BinIllustration, binAccent } from '../components/trash'
 import { useToast } from '../components/toast'
 
 type Range = '24' | '168'
@@ -80,7 +81,7 @@ export function BinDetail() {
   if (!bin.monitored)
     return (
       <Card>
-        <Empty icon={Lock} title={`Thùng ${bin.name} là thùng mô phỏng`}>Thùng này chưa gắn cảm biến độ đầy và cân nên không có số liệu chi tiết.</Empty>
+        <Empty icon={Lock} title={`Thùng ${bin.name} chưa lắp cảm biến`}>Thùng này chưa lắp cảm biến độ đầy và cân nên chưa có số liệu chi tiết (_).</Empty>
       </Card>
     )
 
@@ -98,7 +99,7 @@ export function BinDetail() {
 
       <div className="grid gap-4 md:grid-cols-3 md:gap-6">
         <Card className="flex items-center gap-6">
-          <FillBar fill={fill} size="lg" />
+          <BinIllustration className="h-56 w-44" pct={fill?.fresh ? fill.pct : null} level={fill?.level} accent={binAccent(bin.id)} />
           <div>
             <Badge tone={levelTone(fill?.level ?? null)} dot>{levelText(fill)}</Badge>
             <p className="tabular mt-3 font-serif text-5xl font-semibold">{pct(fill?.fresh ? fill.pct : null)}</p>

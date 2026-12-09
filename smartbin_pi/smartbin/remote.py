@@ -97,6 +97,9 @@ class Remote:
             out.append({"group": g, "key": f"bin.{bid}.tilt_dir", "label": "Chiều lật", **_sel(-1, 1)})
         ids = sorted(self.decider.bins)
         names = {str(i): f"{i}. {self.decider.bins[i]['name']}" for i in ids}
+        if "fill" in self.hw:                                # thùng nào đang gắn cảm biến độ đầy và cân
+            out.append({"group": "Độ đầy thùng", "key": "fill.bin_id", "label": "Thùng gắn cảm biến độ đầy và cân",
+                        **_sel(*ids), "labels": names})
         for c in self.decider.classes:                       # mỗi lớp của model -> thùng nào
             out.append({"group": "Lớp → thùng", "key": f"map.{c}", "label": c, **_sel(*ids), "labels": names})
         return out

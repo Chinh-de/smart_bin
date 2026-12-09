@@ -77,3 +77,22 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* thùng rác: mặt sóng chuyển động nhẹ */
+@keyframes bin-wave {
+  from { transform: translateX(0); }
+  to { transform: translateX(-40px); }
+}
+.bin-wave { animation: bin-wave 2.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bin-wave { animation: none; }
+}
+
+@keyframes bin-wave-x {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.bin-wave-x { animation: bin-wave-x 4s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bin-wave-x { animation: none; }
+}
