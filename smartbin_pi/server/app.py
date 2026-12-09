@@ -133,6 +133,9 @@ def api_add_event():
     return jsonify(status="ok"), 201
 
 
+SHA_SUBJECTS = {}      # mã commit (7 ký tự) -> mô tả, học từ heartbeat của thùng rác
+
+
 @app.post("/api/heartbeat")
 def api_heartbeat():
     require_key()
@@ -142,6 +145,9 @@ def api_heartbeat():
     con = get_db()
     touch_device(con, info["device_id"], info)
     con.commit()
+    fw = info.get("firmware")
+    if isinstance(fw, dict) and fw.get("sha") and fw.get("subject"):
+        SHA_SUBJECTS[str(fw["sha"])[:7]] = str(fw["subject"])[:120]      # nhớ mô tả theo mã, để điền vào lịch sử
     return jsonify(status="ok")
 
 
@@ -720,8 +726,15 @@ def api_firmware(device_id):
             job = dict(rt.firmware) if rt.firmware else None
     history = [dict(r) for r in get_db().execute(
         "SELECT ts, ref, status, log FROM firmware_log WHERE device_id = ? ORDER BY id DESC LIMIT 10", (device_id,))]
+    cur = (info or {}).get("info", {}).get("firmware") or {}
+    if cur.get("sha") and cur.get("subject"):
+        SHA_SUBJECTS.setdefault(str(cur["sha"])[:7], cur["subject"])
     for h in history:
         h["log"] = json.loads(h["log"]) if h["log"] else []
+        for s in h["log"]:             # lần cập nhật cũ chưa ghi mô tả: điền từ mô tả đã biết theo mã commit
+            m = re.search(r"\b([0-9a-f]{7})\s*$", s.get("text", "")) if s.get("step") == "checkout" else None
+            if m and m.group(1) in SHA_SUBJECTS:
+                s["text"] += f": {SHA_SUBJECTS[m.group(1)]}"
     return jsonify(version=(info or {}).get("info", {}).get("firmware"), online=bool(info and info["online"]),
                    job=job, history=history)
 
