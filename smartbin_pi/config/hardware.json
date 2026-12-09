@@ -22,7 +22,9 @@
     "full_pct": 95,
     "period_s": 1,
     "rise_s": 10,
-    "empty_s": 30
+    "empty_s": 30,
+    "removed_g": 25,
+    "removed_s": 10
   },
 
   "scale_filter": {

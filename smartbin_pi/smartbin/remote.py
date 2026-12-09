@@ -67,6 +67,8 @@ BASE_FIELDS = [
     ("Độ đầy thùng", "fill.full_cm", "Khoảng cách lúc thùng đầy (cm)", _num(2, 300, 0.5)),
     ("Độ đầy thùng", "fill.warn_pct", "Ngưỡng sắp đầy (%)", _num(10, 100, 1, True)),
     ("Độ đầy thùng", "fill.full_pct", "Ngưỡng đầy (%)", _num(10, 100, 1, True)),
+    ("Độ đầy thùng", "fill.removed_g", "Rút thùng ra đổ: cân âm quá (g)", _num(5, 2000, 1, True)),
+    ("Độ đầy thùng", "fill.removed_s", "Rút thùng ra đổ: giữ trong (s)", _num(1, 120, 1, True)),
 ]
 
 

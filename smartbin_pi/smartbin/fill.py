@@ -8,6 +8,8 @@ Quy tắc (docs/NGHIEP_VU.md, R5-R9):
 - chỉ đo khi máy rảnh (servo đứng yên, không có lượt bỏ rác) -> không đo trúng rác đang rơi;
 - rác không tự biến mất: % chỉ TĂNG khi giá trị mới giữ ổn định rise_s giây; giảm lặt vặt là nhiễu -> bỏ;
 - % tụt từ > 50 xuống < 10 và giữ empty_s giây -> coi là vừa đổ thùng (báo "emptied" lên server), về 0;
+- rút thùng ra đổ: % < 10 VÀ cân ổn định ở mức âm quá removed_g (cân đã tare cùng thùng) trong removed_s giây
+  -> cũng là 1 lượt đổ; chỉ tính lại sau khi thùng đã được đặt vào (cân hết âm);
 - không đo được lâu -> báo None (web hiện "Không rõ")."""
 import logging
 import statistics
@@ -19,7 +21,8 @@ import requests
 log = logging.getLogger(__name__)
 
 DEFAULTS = {"bin_id": 2, "empty_cm": 40.0, "full_cm": 10.0, "warn_pct": 80, "full_pct": 95,
-            "period_s": 2.0, "rise_s": 10.0, "empty_s": 30.0}
+            "period_s": 2.0, "rise_s": 10.0, "empty_s": 30.0,
+            "removed_g": 25.0, "removed_s": 10.0}
 
 
 def to_pct(d, empty_cm, full_cm):
@@ -36,6 +39,37 @@ class FillTracker:
         self.pct = None               # % đang báo
         self._cand, self._cand_since = None, None
         self.emptied = False          # vừa phát hiện đổ thùng (đọc rồi xoá ở lần gửi)
+        self.removed = False          # thùng đang được rút ra
+        self.emptied_weight = None    # khối lượng ngay trước khi rút thùng (lúc ghi lượt đổ cân đã âm)
+        self._low, self._low_since, self._last_g = False, None, None
+
+    def removal(self, pct, grams, stable, t=None):
+        """Gọi mỗi lần đo, trước add(). Trả True khi thùng đang/đang nghi bị rút ra -> đừng tính % đầy."""
+        t = time.monotonic() if t is None else t
+        if grams is None:
+            self._low_since = None
+            return self.removed
+        c = self.cfg
+        self._low = grams <= -c.get("removed_g", DEFAULTS["removed_g"])
+        if not self._low:
+            self._low_since = None
+            if stable:
+                if self.removed:
+                    log.info("Cân %.0f g: thùng đã được đặt lại", grams)
+                    self.removed = False
+                self._last_g = max(grams, 0)
+            return self.removed
+        if self.removed:
+            return True
+        if not stable or pct is None or pct >= 10:
+            self._low_since = None
+        elif self._low_since is None:
+            self._low_since = t
+        elif t - self._low_since >= c.get("removed_s", DEFAULTS["removed_s"]):
+            log.info("Độ đầy %.0f%%, cân %.0f g: thùng được rút ra đổ, tính 1 lượt đổ", pct, grams)
+            self.removed, self.emptied, self.emptied_weight = True, True, self._last_g
+            self.pct, self._cand, self._cand_since = 0.0, None, None
+        return True
 
     def add(self, pct, t=None):
         t = time.monotonic() if t is None else t
@@ -67,6 +101,7 @@ class FillTracker:
     def reset(self):
         """Người dùng bấm "Đã đổ thùng"."""
         self.pct, self._cand, self._cand_since = 0.0, None, None
+        self.removed = self._low      # bấm nút lúc thùng đang rút ra: không tính thêm lượt tự động
 
 
 class FillMonitor:
@@ -77,6 +112,7 @@ class FillMonitor:
         self.tracker = FillTracker(cfg)
         self.is_idle = is_idle or (lambda: True)
         self.log_s = log_s or (lambda: 0)
+        self.weight = lambda: (None, False)       # main.py gán khi có cân: (gram, ổn định)
         self.distance = None
         self.live = None
         self._vals = []
@@ -116,7 +152,9 @@ class FillMonitor:
                     self._vals = (self._vals + [d])[-5:]
                     self.distance = statistics.median(self._vals)
                     self._last_ok = time.monotonic()
-                    self.tracker.add(to_pct(self.distance, self.cfg["empty_cm"], self.cfg["full_cm"]))
+                    pct = to_pct(self.distance, self.cfg["empty_cm"], self.cfg["full_cm"])
+                    if not self.tracker.removal(pct, *self.weight()):
+                        self.tracker.add(pct)
             if self.url:
                 self._push()
 
@@ -134,10 +172,12 @@ class FillMonitor:
     def _push(self):
         body = self.state()
         body["emptied"] = self.tracker.emptied
+        if self.tracker.emptied:
+            body["emptied_weight"] = self.tracker.emptied_weight
         try:
             r = self.http.post(self.url, json=body, timeout=3)
             if r.ok:
-                self.tracker.emptied = False
+                self.tracker.emptied, self.tracker.emptied_weight = False, None
                 if (r.json() or {}).get("reset"):        # web bấm "Đã đổ thùng"
                     self.tracker.reset()
         except (requests.RequestException, ValueError):

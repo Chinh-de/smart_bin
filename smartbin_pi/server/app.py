@@ -516,7 +516,9 @@ def api_fill(device_id):
         con.execute("INSERT INTO fill_samples(device_id, bin_id, ts, pct, distance_cm) VALUES (?, ?, ?, ?, ?)",
                     (device_id, d["bin_id"], now_iso(), pct, d.get("distance_cm")))
     if d.get("emptied"):
-        record_empty(con, device_id, d["bin_id"], "auto", fill_pct=None)
+        w = d.get("emptied_weight")
+        record_empty(con, device_id, d["bin_id"], "auto", fill_pct=None,
+                     weight_g=w if isinstance(w, (int, float)) else None)
     con.commit()
     return jsonify(status="ok", reset=reset)
 
@@ -536,7 +538,7 @@ def last_empty_ts(con, device_id, bin_id):
     return r[0] or ""
 
 
-def record_empty(con, device_id, bin_id, by, fill_pct=None):
+def record_empty(con, device_id, bin_id, by, fill_pct=None, weight_g=None):
     """Ghi 1 lượt đổ thùng: số lượt + khối lượng từ lần đổ trước tới giờ."""
     since = last_empty_ts(con, device_id, bin_id)
     items = con.execute("SELECT COUNT(*) FROM events WHERE device_id = ? AND bin_id = ? AND result = 'BIN' "
@@ -545,7 +547,8 @@ def record_empty(con, device_id, bin_id, by, fill_pct=None):
     w = weight_of(device_id) if rt and rt.scale_bin == bin_id else None
     con.execute("INSERT INTO bin_empties(device_id, bin_id, ts, weight_g, items, fill_pct, by) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (device_id, bin_id, now_iso(), w["grams"] if w else None, items, fill_pct, by))
+                (device_id, bin_id, now_iso(),
+                 weight_g if weight_g is not None else w["grams"] if w else None, items, fill_pct, by))
 
 
 @app.post("/api/bins/<device_id>/<int:bin_id>/empty")

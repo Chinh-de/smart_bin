@@ -51,12 +51,11 @@ def find_object(bg, img):
 
 
 def crop_box(shape, box):
-    """Ô vuông (x, y, cạnh) quanh vật: chừa lề 20%, tối thiểu 40% cạnh ngắn. None nếu vật đủ to, khỏi cắt."""
+    """Ô vuông (x, y, cạnh) quanh vật: chừa lề 40%, tối thiểu 50% cạnh ngắn. Vật to thì giữ cỡ cạnh ngắn nhưng
+    dời theo vật (ô chính giữa mà model tự cắt có thể mất một đầu của vật nằm lệch)."""
     h, w = shape[:2]
     x0, y0, x1, y1 = box
-    side = int(max(1.2 * max(x1 - x0, y1 - y0), 0.4 * min(h, w)))
-    if side >= 0.9 * min(h, w):
-        return None
+    side = min(int(max(1.4 * max(x1 - x0, y1 - y0), 0.5 * min(h, w))), h, w)
     x = min(max((x0 + x1 - side) // 2, 0), w - side)
     y = min(max((y0 + y1 - side) // 2, 0), h - side)
     return x, y, side

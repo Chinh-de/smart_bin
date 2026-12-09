@@ -225,6 +225,8 @@ def main():
 
     ctl = Controller(app, hw, sensor, camera, clf, decider, servos, ind, uploader, ROOT, door)
     fill = start_fill(args, app, hw, ctl, servos, decider, hx if fake_io else None, uploader, log)
+    if fill and scale:        # phát hiện rút thùng ra đổ cần cả cân (chỉ có tác dụng khi cân đã hiệu chuẩn)
+        fill.weight = lambda: (scale.grams(), scale.stable())
     if uploader:
         from smartbin import firmware
         from smartbin.firmware_report import FirmwareReporter

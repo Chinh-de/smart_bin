@@ -386,7 +386,7 @@ class Controller:
             if c is None:
                 return frames
             x, y, side = c
-            log.info("Vật nhỏ -> cắt ô %dx%d tại (%d, %d) để nhận diện", side, side, x, y)
+            log.info("Cắt ô %dx%d tại (%d, %d) để nhận diện", side, side, x, y)
             return [f[y:y + side, x:x + side] for f in frames]
         except Exception:
             log.exception("Lỗi so ảnh nền, nhận diện cả khung")

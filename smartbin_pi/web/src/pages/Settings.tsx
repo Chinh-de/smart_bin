@@ -5,8 +5,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, CircleDashed, Cpu, Download, 
 import { api, type ConfigField, type FirmwareStep } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { classVi, dateTime, num } from '../lib/format'
-import { getTheme, setTheme, type Theme } from '../lib/theme'
-import { Badge, Button, Card, CardTitle, Confirm, cx, Empty, Field, inputCls, PageTitle, Segmented, Skeleton } from '../components/ui'
+import { Badge, Button, Card, CardTitle, Confirm, cx, Empty, Field, inputCls, PageTitle, Skeleton } from '../components/ui'
 import { useToast } from '../components/toast'
 import { BinShell, binAccent, classIcon } from '../components/trash'
 
@@ -45,20 +44,10 @@ const notClassify = (k: string) => !isClassify(k)
 
 /* ---------------- Chung ---------------- */
 function General() {
-  const [theme, setT] = useState<Theme>(getTheme())
   const { overview, setDevice } = useDevice()
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card>
-        <CardTitle>Giao diện</CardTitle>
-        <Segmented
-          label="Giao diện"
-          value={theme}
-          onChange={(t) => { setT(t); setTheme(t) }}
-          options={[{ value: 'light', label: 'Sáng' }, { value: 'dark', label: 'Tối' }, { value: 'system', label: 'Theo máy' }]}
-        />
-      </Card>
-      <Card>
+      <Card className="lg:col-span-2">
         <CardTitle>Thùng rác đang xem</CardTitle>
         {overview?.devices?.length ? (
           <Field label="Thiết bị" htmlFor="dev">

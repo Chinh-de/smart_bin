@@ -4,6 +4,7 @@ import { BarChart3, History, Home, Leaf, Lock, Settings, Trash2, WifiOff } from 
 import { useDevice } from '../lib/device'
 import { cx } from './ui'
 import { binAccent } from './trash'
+import { ThemeToggle } from './theme-toggle'
 import type { BinInfo } from '../lib/api'
 
 export function Layout() {
@@ -60,7 +61,10 @@ export function Layout() {
         {/* điện thoại: thanh trên */}
         <div className="flex items-center justify-between border-b border-line px-4 py-3 lg:hidden">
           <Brand />
-          <DeviceStatus compact />
+          <div className="flex items-center gap-3">
+            <DeviceStatus compact />
+            <ThemeToggle />
+          </div>
         </div>
 
         {offline && (
@@ -72,7 +76,12 @@ export function Layout() {
           </div>
         )}
 
-        <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 sm:pt-10 lg:pb-12">
+        {/* máy tính: góc phải trên, có hàng riêng để không đè lên tiêu đề trang */}
+        <div className="mx-auto hidden max-w-6xl justify-end px-8 pt-4 lg:flex">
+          <ThemeToggle />
+        </div>
+
+        <main id="main" className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-8 sm:pt-10 lg:pb-12 lg:pt-2">
           <Outlet />
         </main>
       </div>
