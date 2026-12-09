@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, Camera, CircleCheck, Inbox, Scale, Sparkles, Video, VideoOff } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Camera, CircleCheck, Download, Inbox, Scale, Sparkles, Video, VideoOff } from 'lucide-react'
 import { api } from '../lib/api'
 import { useDevice } from '../lib/device'
 import { classVi, grams, pct, RESULT_VI, time } from '../lib/format'
@@ -51,6 +51,19 @@ export function Overview() {
           Hôm nay: <span className="tabular font-semibold text-ink">{o.today?.ok ?? 0}</span> lượt rác đã phân loại
         </p>
       </PageTitle>
+
+      {o.online && o.firmware?.latest && o.firmware.sha && o.firmware.latest !== o.firmware.sha && (
+        <Link
+          to="/cai-dat/ky-thuat"
+          className="mb-6 flex items-center gap-3 rounded-2xl border border-warn/30 bg-warn-soft p-4 text-warn transition-opacity hover:opacity-90"
+        >
+          <Download aria-hidden size={20} className="shrink-0" />
+          <span className="flex-1 text-sm">
+            <b>Có bản firmware mới</b> trên nhánh {o.firmware.branch}: thùng đang chạy <code>{o.firmware.sha}</code>, mới nhất là <code>{o.firmware.latest}</code>. Vào Cài đặt → Kỹ thuật để cập nhật.
+          </span>
+          <ArrowRight aria-hidden size={18} />
+        </Link>
+      )}
 
       {alert && (
         <Link

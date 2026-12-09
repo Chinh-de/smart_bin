@@ -38,6 +38,18 @@ def git(*args, check=True, timeout=120):
     return r.stdout.strip()
 
 
+def fetch_loop(stop, every_s=600):
+    """Chạy ở luồng nền: git fetch định kỳ để version()["latest"] (sha mới nhất của nhánh trên origin) luôn mới,
+    web dựa vào đó báo "có bản mới". Lỗi mạng bỏ qua."""
+    wait = 30                         # lần đầu sớm, để web có số "mới nhất" ngay sau khi khởi động
+    while not stop.wait(wait):
+        wait = every_s
+        try:
+            git("fetch", "origin", "--prune", timeout=90)
+        except Exception as e:
+            log.debug("fetch định kỳ lỗi: %s", e)
+
+
 def version():
     """Phiên bản đang chạy + các nhánh có trên origin (theo lần fetch gần nhất)."""
     try:
@@ -48,8 +60,9 @@ def version():
                    git("branch", "-r", "--format=%(refname:short)", timeout=20).split()
                    if b.startswith("origin/") and b != "origin/HEAD"]
         dirty = bool(git("status", "--porcelain", "--untracked-files=no", timeout=20))
+        latest = git("rev-parse", "--short", f"origin/{branch}", check=False, timeout=20) if branch != "HEAD" else ""
         return {"sha": sha, "branch": branch, "date": date, "subject": subject, "branches": sorted(remotes),
-                "dirty": dirty}
+                "dirty": dirty, "latest": latest or None}
     except Exception as e:
         return {"error": str(e)[:200]}
 

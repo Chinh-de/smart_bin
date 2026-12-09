@@ -223,6 +223,7 @@ def main():
         from smartbin.firmware_report import FirmwareReporter
         reporter = FirmwareReporter(app["server_url"], app["api_key"], app["device_id"])
         ctl.on_update = lambda c: firmware.update(c.get("ref"), reporter.report)
+        threading.Thread(target=firmware.fetch_loop, args=(threading.Event(),), daemon=True, name="fw-fetch").start()
     if args.show_distance:
         ctl.distance_log_s = hw["poll_ms"] / 1000
     remote = None

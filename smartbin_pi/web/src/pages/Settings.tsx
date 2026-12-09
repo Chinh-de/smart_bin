@@ -257,7 +257,7 @@ function Firmware() {
 
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setAsk(true) }}>
         <div className="min-w-56 flex-1">
-          <Field label="Cập nhật sang nhánh" htmlFor="ref" hint="Danh sách nhánh trên GitHub theo lần tải gần nhất của thùng rác.">
+          <Field label="Cập nhật sang nhánh" htmlFor="ref">
             <select id="ref" className={inputCls} value={ref} onChange={(e) => setRef(e.target.value)}>
               {(v?.branches ?? []).map((b) => <option key={b}>{b}</option>)}
             </select>
@@ -267,6 +267,7 @@ function Firmware() {
           Cập nhật
         </Button>
       </form>
+      <p className="-mt-3 text-xs text-muted">Danh sách nhánh trên GitHub theo lần tải gần nhất của thùng rác.</p>
 
       {job && (
         <div className="rounded-xl bg-sunken p-4">

@@ -65,6 +65,7 @@ export type FirmwareVersion = {
   subject?: string
   branches?: string[]
   dirty?: boolean
+  latest?: string | null
   error?: string
 }
 

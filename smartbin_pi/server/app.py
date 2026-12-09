@@ -681,7 +681,14 @@ def api_firmware_status(device_id):
     done = None
     with rt.lock:
         fw = rt.firmware or {"ref": None, "steps": [], "ts": time.time()}
-        fw["steps"] = (fw["steps"] + [step])[-30:]
+        steps = list(fw["steps"])
+        for i in range(len(steps) - 1, -1, -1):       # lần báo sau thay dòng "đang chạy" (ok=None) cùng tên bước
+            if steps[i]["step"] == step["step"] and steps[i]["ok"] is None:
+                steps[i] = step
+                break
+        else:
+            steps.append(step)
+        fw["steps"] = steps[-30:]
         fw["state"] = "running"
         if step["step"] == "restart":
             fw["state"] = "ok"
